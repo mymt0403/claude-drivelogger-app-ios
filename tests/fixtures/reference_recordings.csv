@@ -1,0 +1,4 @@
+﻿format_version,recording_id,started_at,ended_at,utc_offset_minutes,active_time_s,distance_m,average_speed_mps,moving_average_speed_mps,origin,destination,interval_mode,interval_value,accuracy_mode,altitude_datum,original_started_at,detected_at,operated_at
+3,ref-a,2026-01-02T00:00:41.041Z,2026-01-02T00:24:09.009Z,540,1272.448,18434.0,14.487,16.148,"35.4500, 139.7501",千葉県木更津市,time,1,high,ellipsoid,2026-01-02T00:00:41.041Z,,
+3,ref-b,2026-01-03T00:00:00.000Z,2026-01-03T00:18:20.003Z,540,1024.503,15206.8,14.843,17.310,"35.4500, 139.7500","35.4792, 139.9045",time,1,high,ellipsoid,2026-01-03T00:00:00.000Z,,
+3,87bb9538-8b9e-43b7-ba34-445e082ccea4,2026-01-03T00:18:20.003Z,2026-01-03T00:25:05.000Z,540,404.997,5580.2,13.778,14.688,"35.4792, 139.9045","35.5187, 139.9283",time,1,high,ellipsoid,2026-01-03T00:18:20.003Z,,

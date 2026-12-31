@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "ドライブ記録",
+    "slug": "drivelogger-ios",
+    "scheme": "drivelogger",
+    "version": "0.1.0",
+    "platforms": ["ios"],
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-sqlite"],
+    "ios": {
+      "bundleIdentifier": "dev.drivelogger.ios",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ja",
+        "UIBackgroundModes": ["location"],
+        "NSLocationWhenInUseUsageDescription": "走行経路を記録するために使います。記録中は、画面を消している間も取得します。位置情報は端末内にだけ保存します。",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}

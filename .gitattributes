@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# 1文字単位で比べるテストデータと、バイナリは変換しない。
+tests/fixtures/** -text
+*.bin binary

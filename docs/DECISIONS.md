@@ -1,0 +1,89 @@
+# 技術選定・設計判断（iOS 版）
+
+調査日：2027-01-01。**同日に、推奨案どおり承認済み**（見出しの「提案」は起案時の表記）。SNS画像だけは、利用者の決定で今回見送る。コードを Expo へ送る前には、改めて承認を得る。
+
+## D-01 土台：Expo SDK 58（React Native 0.88、TypeScript）
+
+- React Native + Expo は利用者の指定。版は公式の対応表で最新のもの。iOS 16.4 以上、Xcode 26.4 以上、Node.js 22.13 以上が条件。
+- npm の `react-native` の最新は 0.89.1 だが、SDK 58 が対応する 0.88 を使う。
+
+## D-02 ビルド：Expo のクラウドビルド（EAS Build）（提案）
+
+iOS アプリは Mac の Xcode でしかビルドできない。手元は Windows で、用意済みの Mac（macOS 12.7.6）で使える Xcode は 14.2 までなので足りない。
+
+| 案 | 長所 | 短所 |
+|---|---|---|
+| **A. EAS Build（推奨）** | Mac なしで、実機用のビルドと App Store への提出ができる | **ソースコードを Expo のサーバーへ送る。** Expo のアカウントと、有料の Apple Developer Program が必要。無料枠は Android・iOS 合わせて15回（回数が戻る時期は記載なし）で、待ち時間が長い |
+| B. 新しい Mac を買う | コードを外へ出さない。回数の制限がない | 費用が大きい |
+
+無料枠の節約のため、開発用のアプリ（development build）を一度 iPhone に入れ、画面と計算の変更は再ビルドせずに試す。Swift を変えた時だけビルドする。
+
+## D-03 GPS の記録：小さい Swift モジュールを自作（提案）
+
+| 案 | 長所 | 短所 |
+|---|---|---|
+| **A. Swift で自作（推奨）** | 全項目を扱え、受信した点を JavaScript を通さずに保存できる | Windows ではコンパイルを確かめられず、クラウドビルドで初めて分かる |
+| B. expo-location 58.0.24（MIT） | Swift を書かずに済む | 下の3点が足りない |
+| C. react-native-background-geolocation 5.10.1 | 高機能 | 商用のライセンス費用を要確認 |
+
+expo-location を推奨しない理由（SDK 58 のソースで確認）：
+
+1. **裏での記録を保つ `CLBackgroundActivitySession` を使っていない。** Apple の資料は、裏で位置を受け取る方法としてこれを挙げる。iOS 26・27 で裏の記録が2～5分で止まるという開発者の報告があり、これを加えて直ったという報告もある。どちらも個人の報告で、Apple の見解は未確認。
+2. 速度の精度（要件6.2）を返さない。
+3. 高度を楕円体高で返し、海抜が得られない。日本では数十m高く出る。
+
+新しい入口の `expo-location/next` は、中まで確認していない。
+
+**Swift の範囲は「受け取ってすぐ保存する」だけにする。** 間引き、途絶の判定、集計は TypeScript に置き、Windows でテストする。
+
+## D-04 地図：react-native-maps 1.29.11（MIT）（提案）
+
+- iOS では Apple の地図を表示できる。部品の下限は iOS 15.1 で、SDK 58 の推奨版でもある。
+- 不採用：expo-maps 58。iOS 17 以上が必要で、線や印を押した時の処理は iOS 18 以上のため、P-01 に合わない。
+
+## D-05 データベース：expo-sqlite 58（MIT）（提案）
+
+- Android 版と同じ表の構成（版5）にし、バックアップを相互に使えるようにする。
+- Swift 側の一時保管（`recorder.db`）と本体（`app.db`）を分ける。理由は Android 版の D-04 と同じ。
+
+## D-06 そのほかの部品（提案）
+
+| 用途 | 部品 |
+|---|---|
+| 画面の移動 | expo-router |
+| グラフ、再生する車、ルートだけの図 | react-native-svg 15.16.0（グラフ専用の部品は入れない） |
+| 書き出し、復元 | expo-file-system、expo-sharing、expo-document-picker |
+| 再生中に画面を消さない | expo-keep-awake |
+| 開発用アプリ | expo-dev-client |
+| テスト | jest-expo、@testing-library/react-native |
+
+- 状態管理の部品は入れず、React の標準機能で作る。画面数が少ないため。不採用：Redux、Zustand。
+- 版は SDK 58 が指定するものに合わせる。ライセンスは導入時に全件確認する。
+
+## D-07 開発用の部品と依存関係の確認（2027-01-01）
+
+**D-06 の表にないが加えたもの：** eslint 9.39.5、eslint-config-expo、typescript、jest、test-renderer、型定義、expo-asset（地名データの読み込み）、expo-constants・expo-linking・react-native-screens・react-native-safe-area-context（expo-router が必要とする）、expo-status-bar。react-dom は、版のずれを防ぐため 19.3.0 に固定した。eslint 9 は npm 上でサポート終了の表示があるが、Expo の設定との互換性を優先した。
+
+**ライセンス：** `package-lock.json` の全件を機械的に集計した。大半は MIT・ISC・BSD・Apache-2.0。注意が要るのは lightningcss（MPL-2.0）、caniuse-lite（CC-BY-4.0）、node-forge（BSD-3-Clause か GPL-2.0 を選べるため BSD を選ぶ）。どれもビルド用とみているが、アプリに入らないことの確認は公開前に行う。
+
+**脆弱性の警告：** `npm audit --omit=dev` は24件（中22、高2）。提示された `npm audit fix --force` は大きな版の変更を伴うため実行していない。多くはビルド用の部品とみているが、1件ずつの確認は未実施。公開前に見直す。
+
+## D-08 記録モジュールと取り込みの分担（2027-01-01）
+
+- Swift は受信した点を間引かず `recorder.db` に保存する。間引きと途絶の判定は TypeScript で行い、点と途中経過（`settings` の `import_state:<ID>`）を1つのトランザクションで保存してから、一時保管を消す。
+- `recorder.db` と `app.db` は、iCloud バックアップの対象から外したフォルダに置く。
+- expo-sqlite のトランザクションはほかの処理の SQL が混ざるのを防がないため、`src/data/db.ts` で順番待ちにする。
+- 記録精度は、高＝最高、標準＝10m、低＝100m を iOS に求める。「低」は精度不良（50m超）の点が増えるおそれがあり、実機で見直す。
+- 現在地の表示（`startPreview`）は、地図を加える手順4で作る。位置情報の説明文も、その時に直して同意を取り直す。
+
+## D-09 アプリの識別名と確認用の端末（2027-01-01、利用者の決定）
+
+- Bundle ID は `dev.drivelogger.ios`。公開後は変えられない。Apple への登録はまだで、使えるかは登録時に分かる。
+- 実機確認は iPhone 16（iOS 27.0.1）で行う。
+- Expo のアカウントは作成済み。Apple Developer Program は未登録。**Expo へのコード送信は保留。**
+
+## 参照した一次情報
+
+- Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)
+- Apple：[裏での位置情報](https://developer.apple.com/documentation/corelocation/handling-location-updates-in-the-background)
+- 開発者の報告：[裏の記録が止まる件](https://developer.apple.com/forums/thread/844579)、[地図画像の利用条件の質問](https://developer.apple.com/forums/thread/854613)

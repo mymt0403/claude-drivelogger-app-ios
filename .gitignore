@@ -1,0 +1,23 @@
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+# クラウドビルドと expo prebuild が作るため、登録しない
+/ios/
+/android/
+*.log
+.DS_Store
+coverage/
+
+# 秘密情報（署名鍵・APIキー）
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
+
+# 利用者の記録
+*.dlbackup
+*.gpx
+!tests/fixtures/**
