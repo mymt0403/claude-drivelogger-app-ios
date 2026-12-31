@@ -82,6 +82,15 @@ expo-location を推奨しない理由（SDK 58 のソースで確認）：
 - 実機確認は iPhone 16（iOS 27.0.1）で行う。
 - Expo のアカウントは作成済み。Apple Developer Program は未登録。**Expo へのコード送信は保留。**
 
+## D-10 画面の作り方（2027-01-01）
+
+- つまみ、カレンダー、グラフ、ルートの図は、部品を増やさず React Native と react-native-svg で作る。選択肢と確認は iOS 標準の画面を使う。
+- **共有は自作の窓口（`shareFiles`）にし、expo-sharing を外した。** expo-sharing は1ファイルずつしか渡せず、CSV の2ファイルや複数の GPX をまとめて渡せないため。
+- 地図ができるまでは、通信しないルートの図（2本の指で拡大）を使う。地図を加えた後も、地図をオフにした時の表示として残す。
+- 詳細画面は、記録中に毎秒読み直さないよう、操作の後だけ読み直す。
+- 詳細画面の「分割」と「削除」は、Android 版の上の帯ではなく画面の下に置く。文字のボタンにしたため、帯に収まらないことと、誤って押すのを防ぐため。
+- 部品のライセンス一覧の画面は、部品が確定する手順6で作る。
+
 ## 参照した一次情報
 
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)

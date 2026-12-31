@@ -1,5 +1,6 @@
 import CoreLocation
 import ExpoModulesCore
+import UIKit
 
 struct RecorderConfig: Record {
   @Field var intervalMode: String = "time"
@@ -101,6 +102,23 @@ public final class DriveRecorderModule: Module {
 
     AsyncFunction("closeSession") { (id: String) throws in
       try RecorderEngine.shared.openStore().deleteFinished(id)
+    }.runOnQueue(.main)
+
+    /// expo-sharing は1ファイルずつしか渡せないため、CSV の2つなどをまとめて渡す窓口を持つ。
+    AsyncFunction("shareFiles") { (paths: [String], promise: Promise) in
+      guard let screen = self.appContext?.utilities?.currentViewController() else {
+        throw recorderError("screen", "共有画面を開けない")
+      }
+      let share = UIActivityViewController(
+        activityItems: paths.map { URL(fileURLWithPath: $0) }, applicationActivities: nil
+      )
+      // iPad で動かした場合は、出す位置を決めないと落ちる。
+      share.popoverPresentationController?.sourceView = screen.view
+      share.popoverPresentationController?.sourceRect = CGRect(
+        x: screen.view.bounds.midX, y: screen.view.bounds.midY, width: 0, height: 0
+      )
+      share.completionWithItemsHandler = { _, _, _, _ in promise.resolve(nil) }
+      screen.present(share, animated: true)
     }.runOnQueue(.main)
   }
 }

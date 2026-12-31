@@ -53,6 +53,7 @@ const recorder: Services['recorder'] = {
       .slice(0, limit),
   fetchBreaks: async () => [],
   acknowledge: async () => {},
+  shareFiles: async () => {},
   closeSession: async () => {
     session = null;
   },
@@ -71,7 +72,9 @@ beforeEach(async () => {
     tracks,
     importer: new RecorderImporter(recorder, db),
     exporter: new ExportService(db, tracks, space.files('export')),
-    share: async (path) => void shared.push(path),
+    share: async (paths) => void shared.push(...paths),
+    version: '0',
+    pickBackup: async () => null,
   };
   // 確認には、必ず最後のボタン（同意・終了する）を押す。
   jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.at(-1)?.onPress?.());

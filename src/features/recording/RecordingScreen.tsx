@@ -1,6 +1,7 @@
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { confirm } from '../../app/dialogs';
 import { locationNotice } from '../../app/notices';
 import type { Services } from '../../app/services';
 import { useColors } from '../../app/theme';
@@ -9,14 +10,6 @@ import { formatDateTime, formatDistance, formatDuration, formatMeters, formatSpe
 import { healthOf, healthText, needsAction } from '../../domain/recorderHealth';
 import { averageSpeedMps } from '../../domain/trackAnalyzer';
 import { useRecorder } from './useRecorder';
-
-const confirm = (title: string, message: string, action: string) =>
-  new Promise<boolean>((resolve) =>
-    Alert.alert(title, message, [
-      { text: 'キャンセル', style: 'cancel', onPress: () => resolve(false) },
-      { text: action, onPress: () => resolve(true) },
-    ]),
-  );
 
 const labels = {
   loading: '準備中',
@@ -80,7 +73,7 @@ export function RecordingScreen({ services }: { services: Services }) {
 
   const fix = session?.latestFix;
   return (
-    <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.page, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         {r.error != null && (
           <View style={[styles.card, { backgroundColor: colors.surface }]}>
@@ -117,7 +110,7 @@ export function RecordingScreen({ services }: { services: Services }) {
               () =>
                 void r.act(async () => {
                   const [path] = await services.exporter.writeGpx([last.recording.id]);
-                  await services.share(path);
+                  await services.share([path]);
                 }),
               false,
             )}

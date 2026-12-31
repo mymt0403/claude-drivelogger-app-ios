@@ -1,6 +1,7 @@
 import { Asset } from 'expo-asset';
+import Constants from 'expo-constants';
+import { getDocumentAsync } from 'expo-document-picker';
 import { File, FileMode, Paths, Directory } from 'expo-file-system';
-import { shareAsync } from 'expo-sharing';
 import { openDatabaseAsync } from 'expo-sqlite';
 
 import { loadDriveRecorder } from '../../modules/drive-recorder';
@@ -20,8 +21,19 @@ export interface Services {
   readonly importer: RecorderImporter;
   readonly tracks: TrackRepository;
   readonly exporter: ExportService;
-  share(path: string): Promise<void>;
+  readonly version: string;
+  /** iOS の共有画面を開く。送り先は利用者が選ぶ。 */
+  share(paths: readonly string[]): Promise<void>;
+  /** 復元するファイルを選ぶ。取り消した場合は null。使い終えたら discard で写しを消す。 */
+  pickBackup(): Promise<{ path: string; discard(): void } | null>;
 }
+
+const pickBackup: Services['pickBackup'] = async () => {
+  const picked = await getDocumentAsync({ copyToCacheDirectory: true });
+  if (picked.canceled) return null;
+  const { uri } = picked.assets[0];
+  return { path: toPath(uri), discard: () => new File(uri).delete() };
+};
 
 async function openDriver(directory: string): Promise<Driver> {
   const db = await openDatabaseAsync('app.db', { useNewConnection: true }, directory);
@@ -91,6 +103,8 @@ export async function openServices(): Promise<Services> {
     tracks,
     importer: new RecorderImporter(recorder, db),
     exporter: new ExportService(db, tracks, exportFiles),
-    share: (path) => shareAsync(toUri(path)),
+    version: Constants.expoConfig?.version ?? '--',
+    share: (paths) => recorder.shareFiles([...paths]),
+    pickBackup,
   };
 }

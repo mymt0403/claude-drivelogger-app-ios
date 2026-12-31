@@ -42,7 +42,7 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
   const summary = useRef<{ key: string; value: TrackSummary; at: number; cost: number } | null>(
     null,
   );
-  const last = useRef<RecordingDetail | null>(null);
+  const last = useRef<{ key: string; detail: RecordingDetail | null } | null>(null);
 
   const summarize = useCallback(
     async (s: LiveSession) => {
@@ -59,9 +59,13 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
   );
 
   const lastRecording = useCallback(async () => {
-    const id = (await db.history()).at(-1)?.recording.id;
-    if (id !== last.current?.recording.id) last.current = id ? await tracks.detail(id) : null;
-    return last.current;
+    const row = (await db.history()).at(-1);
+    // 編集・分割すると集計の値が変わるため、変わった時だけ読み直す。
+    const key = JSON.stringify(row ?? null);
+    if (key !== last.current?.key) {
+      last.current = { key, detail: row ? await tracks.detail(row.recording.id) : null };
+    }
+    return last.current.detail;
   }, [db, tracks]);
 
   const refresh = useCallback(() => {

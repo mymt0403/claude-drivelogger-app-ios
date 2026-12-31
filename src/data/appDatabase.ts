@@ -445,6 +445,13 @@ export class AppDatabase {
     return count;
   }
 
+  async sizeBytes(): Promise<number> {
+    const [row] = await this.sql.all<{ size: number }>(
+      'SELECT page_count * page_size AS size FROM pragma_page_count(), pragma_page_size()',
+    );
+    return row.size;
+  }
+
   async settingValues(): Promise<Record<string, string>> {
     const rows = await this.sql.all<{ key: string; value: string }>('SELECT * FROM settings');
     return Object.fromEntries(rows.map((r) => [r.key, r.value]));

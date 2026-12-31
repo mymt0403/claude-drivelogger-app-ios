@@ -69,19 +69,23 @@ export class ExportService {
     return [...names].map((n) => this.files.pathOf(`${n}.gpx`));
   }
 
-  /** 選択した記録を GPX にしてから、recordings.csv と points.csv に変換する。 */
-  async writeCsv(ids: readonly string[]): Promise<string[]> {
+  /**
+   * 選択した記録を GPX にしてから、recordings.csv と points.csv に変換する。
+   * prefix は、保存先に溜まっても2つのファイルの組が分かるように付ける。
+   */
+  async writeCsv(ids: readonly string[], prefix = ''): Promise<string[]> {
+    const names = ['recordings.csv', 'points.csv'].map((n) => prefix + n);
     await this.files.clear();
-    await this.files.append('recordings.csv', utf8Bom + csvLine(recordingCsvColumns));
-    await this.files.append('points.csv', utf8Bom + csvLine(pointCsvColumns));
+    await this.files.append(names[0], utf8Bom + csvLine(recordingCsvColumns));
+    await this.files.append(names[1], utf8Bom + csvLine(pointCsvColumns));
     for (const id of ids) {
       const gpx = await this.gpxOf(id);
       if (!gpx) continue;
       const csv = gpxToCsv(gpx.lines);
-      await this.files.append('recordings.csv', csv.recording);
-      await this.files.append('points.csv', csv.points.join(''));
+      await this.files.append(names[0], csv.recording);
+      await this.files.append(names[1], csv.points.join(''));
     }
-    return ['recordings.csv', 'points.csv'].map((n) => this.files.pathOf(n));
+    return names.map((n) => this.files.pathOf(n));
   }
 
   private async gpxOf(id: string): Promise<{ name: string; lines: string[] } | null> {

@@ -27,6 +27,8 @@ export interface DriveRecorder extends RecorderStore {
   resume(): Promise<void>;
   finish(): Promise<void>;
   listSessions(): Promise<LiveSession[]>;
+  /** 複数のファイルを一度に渡せる、iOS の共有画面を開く。 */
+  shareFiles(paths: string[]): Promise<void>;
 }
 
 /** Swift の部品は、開発ビルドにだけ含まれる。Expo Go では使えない。 */
