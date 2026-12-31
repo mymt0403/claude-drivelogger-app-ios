@@ -91,6 +91,21 @@ expo-location を推奨しない理由（SDK 58 のソースで確認）：
 - 詳細画面の「分割」と「削除」は、Android 版の上の帯ではなく画面の下に置く。文字のボタンにしたため、帯に収まらないことと、誤って押すのを防ぐため。
 - 部品のライセンス一覧の画面は、部品が確定する手順6で作る。
 
+## D-11 ビルドを GitHub Actions の macOS で行う（2027-01-01、利用者の要望。D-02 を置き換える案）
+
+確認した事実（2027-01-01、GitHub と Expo の公式ページ）：
+
+- `macos-26` の Xcode は 26.6 が標準で、26.4.1 と 26.5 もある。SDK 58 の条件（26.4 以上）を満たす。26.2 では足りない。
+- 無料枠は分数ではなく月 12 ドル分。macOS は1分 0.062 ドルなので、約193分になる。公開リポジトリの標準ランナーは無料。
+- 無料プランの成果物の保存は 500 MB まで。
+
+進め方：
+
+1. `ios-simulator.yml`：署名なしでビルドし、シミュレーターで起動して画面を撮る。Apple の登録なしで、Swift のコンパイルと起動を確かめられる。
+2. iPhone 用のビルド：Apple Developer Program の登録後に作る。証明書などは GitHub の Secrets に置き、リポジトリには入れない。
+
+EAS Build は使わない。シミュレーターでは、画面を消した時の記録や電池は確かめられない。
+
 ## 参照した一次情報
 
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)
