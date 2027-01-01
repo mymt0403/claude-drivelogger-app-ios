@@ -146,3 +146,13 @@ EAS Build は使わない。シミュレーターでは、画面を消した時�
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)
 - Apple：[裏での位置情報](https://developer.apple.com/documentation/corelocation/handling-location-updates-in-the-background)
 - 開発者の報告：[裏の記録が止まる件](https://developer.apple.com/forums/thread/844579)、[地図画像の利用条件の質問](https://developer.apple.com/forums/thread/854613)
+
+## D-17 走行の再生（2027-01-01、利用者が着手を承認）
+
+- Android 版と同じく、車を画面の中央に固定して描き、地図の側を動かす（A-36〜A-45）。車は同じ面のデータから react-native-svg で描く（`carModel.ts`）。新しいライブラリは入れない。
+- Apple の地図には縮尺の番号がないため、Android 版と同じ大きさに見えるカメラの高さを、地図の高さと縦の視野30度から計算する。視野の値は公式の説明になく、表示を見て確かめる。
+- Apple の地図は、傾ける操作を切ると命令による傾きも無視する。再生中だけ操作を有効にし、指の操作は上に重ねた面で受け取る。
+- 位置は画面の更新のたびに地図へ直接送り、画面の部品は値が変わった時だけ描き直す。
+- 車の種類と速さは、他の画面と同じ iOS の選択肢の画面で選ぶ。
+- 編集の画面を開くか、編集で経路が変わった時は、再生を閉じる。
+- 動画の公開時に隠さないよう求める表示は、Google のロゴから Apple の「マップ」に変えた。

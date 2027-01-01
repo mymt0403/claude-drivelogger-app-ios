@@ -23,6 +23,17 @@ final class RecordingTests: AppTestCase {
     tap("地図を元の大きさに戻す")
     needText("水平精度")
 
+    // 地図を指で動かすと追いかけるのをやめ、ボタンで戻る。
+    let map = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3))
+    map.press(forDuration: 0.05, thenDragTo: map.withOffset(CGVector(dx: -200, dy: 0)))
+    need(button("現在地を追う"), "現在地を追う")
+    pause(2)
+    shot("recording-moved")
+    tap("現在地を追う")
+    XCTAssertTrue(button("現在地を追う").waitForNonExistence(timeout: 10), "追いかけ始めない")
+    pause(2)
+    shot("recording-follow")
+
     let before = number("走行時間")
     XCUIDevice.shared.press(.home)
     pause(40)

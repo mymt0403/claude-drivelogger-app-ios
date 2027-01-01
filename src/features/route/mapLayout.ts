@@ -66,6 +66,32 @@ export const regionAround = (at: LatLng): Region => ({
   longitudeDelta: 0.01,
 });
 
+/** Apple の地図の、縦の視野の半分。 */
+const halfViewRad = (15 * Math.PI) / 180;
+
+/**
+ * 高さ height の地図で、縮尺 zoom（1増えると2倍に拡大）に見えるカメラの高さ（m）。
+ * 縮尺は Android 版の地図と同じ数え方で、0 の時に地球の1周が256ポイントになる。
+ */
+export function cameraAltitude(zoom: number, lat: number, tiltDegrees: number, height: number): number {
+  const metersPerPoint = (156543.034 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  const distance = (metersPerPoint * height) / 2 / Math.tan(halfViewRad);
+  return distance * Math.cos((tiltDegrees * Math.PI) / 180);
+}
+
+/** 先の位置が places の吹き出しのうち、(x, y) を含む最も近いもの。なければ -1。 */
+export function tappedBubble(x: number, y: number, places: readonly { x: number; y: number }[]): number {
+  let found = -1;
+  let nearest = Infinity;
+  places.forEach((p, i) => {
+    // 指で押しやすいよう、見た目より少し広く取る。
+    if (Math.abs(x - p.x) > 30 || y < p.y - 38 || y > p.y + 8) return;
+    const distance = Math.abs(x - p.x);
+    if (distance < nearest) [found, nearest] = [i, distance];
+  });
+  return found;
+}
+
 /** ルート全体が、印の分の余白を残して収まる範囲。 */
 export function routeRegion(stretches: readonly RouteStretch[]): Region {
   let south = 90;

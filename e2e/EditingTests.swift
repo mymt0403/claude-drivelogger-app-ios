@@ -87,7 +87,7 @@ final class EditingTests: AppTestCase {
     shot("share")
   }
 
-  /// 名前の順で最後に動かす。これより後は、地図がオンのまま残る。
+  /// 線だけの図のテストより後に動かす。これより後は、地図がオンのまま残る。
   func test5AppleMap() {
     openDetail()
     tap("地図を表示")
@@ -102,6 +102,62 @@ final class EditingTests: AppTestCase {
     tap("不要な区間を削除")
     pause(5)
     shot("map-exclude")
+  }
+
+  /// 地図がオンのまま残っていることを前提とする。
+  func test6Playback() {
+    openDetail()
+    let distance = number("走行距離")
+    pause(5)
+    tap("走行を再生")
+    tapAlert("再生する")
+    need(button("再生を一時停止"), "再生を一時停止")
+    shot("play-start")
+    tap("再生を一時停止")
+    pause(4)
+    shot("play-paused")
+    tap("車の種類")
+    need(element(startingWith: "バイク"), "バイク").tap()
+    tap("再生の速さ")
+    need(element(startingWith: "120倍"), "120倍").tap()
+    tap("再生を続ける")
+    pause(4)
+    shot("play-moving")
+    need(button("最初から再生"), "最初から再生", within: 60)
+    XCTAssertEqual(number("再生中の値 走行距離"), distance, "終点で詳細の値と一致しない")
+    shot("play-finish")
+    tap("再生を閉じる")
+    XCTAssertTrue(button("再生を閉じる").waitForNonExistence(timeout: 10), "再生が閉じない")
+    pause(3)
+    shot("play-closed")
+
+    // 15分の吹き出しを押すと、その時点から始まる。
+    need(
+      app.descendants(matching: .any).matching(NSPredicate(format: "label == '15分'")).firstMatch,
+      "15分の吹き出し"
+    ).tap()
+    tap("再生を一時停止")
+    XCTAssertGreaterThanOrEqual(number("再生中の値 走行距離"), 1, "途中から始まらない")
+    pause(3)
+    shot("play-bubble")
+  }
+
+  func test7DarkAndLandscape() {
+    defer {
+      XCUIDevice.shared.orientation = .portrait
+      XCUIDevice.shared.appearance = .light
+    }
+    XCUIDevice.shared.appearance = .dark
+    openDetail()
+    pause(8)
+    shot("map-dark")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    pause(5)
+    shot("map-landscape")
+    tap("走行を再生")
+    tap("再生を一時停止")
+    pause(3)
+    shot("play-landscape")
   }
 
   private func openDetail() {

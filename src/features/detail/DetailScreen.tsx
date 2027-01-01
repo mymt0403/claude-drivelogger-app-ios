@@ -186,6 +186,8 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
           stretches={stretches}
           marks={showMarks ? marks : undefined}
           speedColors={speedColors}
+          // 編集の画面を開いている間は、裏で再生を続けない。
+          playback={editing ? undefined : track}
         />
         {notice}
       </View>

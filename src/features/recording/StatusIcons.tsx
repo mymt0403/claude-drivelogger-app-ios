@@ -1,14 +1,13 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { carIcon } from '../../common/icons';
 import { useColors } from '../../common/theme';
 import { healthText } from '../../domain/recorderHealth';
 import type { Health } from '../../domain/recorderHealth';
 import type { RecordingView } from './useRecorder';
 
 const size = 28;
-const body =
-  'M3 20V12L5.3 6.2Q5.8 5 7 5H17Q18.2 5 18.7 6.2L21 12V20H18V18H6V20ZM5.6 11H18.4L16.8 7H7.2ZM5 14.5A1.5 1.5 0 1 0 8 14.5A1.5 1.5 0 1 0 5 14.5ZM16 14.5A1.5 1.5 0 1 0 19 14.5A1.5 1.5 0 1 0 16 14.5Z';
 
 /** 記録の状態を示す車の印（A-18）。未記録は白黒の輪郭、記録中は赤い点を添える。 */
 export function StateIcon({ state }: { state: RecordingView['state'] }) {
@@ -26,7 +25,7 @@ export function StateIcon({ state }: { state: RecordingView['state'] }) {
         strokeWidth={2}
       />
       <Path
-        d={body}
+        d={carIcon}
         transform="translate(8 7)"
         fill={idle ? colors.muted : colors.background}
         fillRule="evenodd"

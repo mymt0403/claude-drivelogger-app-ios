@@ -5,8 +5,11 @@ import type { LatLng } from 'react-native-maps';
 
 import { Button } from '../../common/ui';
 import type { TrackPoint } from '../../domain/models';
+import type { TrackSummary } from '../../domain/trackAnalyzer';
 import type { RouteStretch, TimeMark } from '../../domain/trackView';
-import { japan, mapLines, regionAround, routeRegion } from './mapLayout';
+import { cameraAltitude, japan, mapLines, regionAround, routeRegion, tappedBubble } from './mapLayout';
+import { RoutePlayer } from './RoutePlayer';
+import type { PlayerCamera, RoutePlayerHandle } from './RoutePlayer';
 import { finishColor, startColor } from './routeColors';
 import { endMarksOverlap } from './sketchLayout';
 
@@ -22,6 +25,8 @@ export interface AppleMapProps {
   live: boolean;
   /** 現在地を示すか。位置情報の同意と許可がある時だけ true にする。 */
   showsCurrent: boolean;
+  /** 走行を再生する記録。詳細画面だけで渡す。 */
+  playback?: TrackSummary;
 }
 
 /** アプリが裏にある間は、地図のために現在地を受信しない。 */
@@ -44,6 +49,7 @@ export function AppleMap({
   speedColors,
   live,
   showsCurrent,
+  playback,
 }: AppleMapProps) {
   const map = useRef<MapView>(null);
   const foreground = useForeground();
@@ -59,12 +65,43 @@ export function AppleMap({
     if (!live) return routeRegion(stretches);
     return last ? regionAround({ latitude: last.lat, longitude: last.lon }) : japan;
   });
-  const fitted = useRef(stretches);
+  const player = useRef<RoutePlayerHandle>(null);
+  const height = useRef(0);
+  const [playing, setPlaying] = useState(false);
+  const fitted = useRef<typeof stretches | null>(stretches);
   useEffect(() => {
-    if (live || fitted.current === stretches) return;
+    if (live) return;
+    if (playing) {
+      fitted.current = null;
+      return;
+    }
+    // 編集した後と、再生を閉じた後は、ルート全体の表示にする。
+    if (fitted.current === stretches) return;
     fitted.current = stretches;
+    map.current?.setCamera({ pitch: 0 });
     map.current?.animateToRegion(routeRegion(stretches), 0);
-  }, [live, stretches]);
+  }, [live, playing, stretches]);
+  const showCamera = ({ lat, lon, zoom, tiltDegrees }: PlayerCamera) =>
+    map.current?.setCamera({
+      center: { latitude: lat, longitude: lon },
+      pitch: tiltDegrees,
+      heading: 0,
+      altitude: cameraAltitude(zoom, lat, tiltDegrees, height.current),
+    });
+  /** 再生中は地図が操作を受け取らないため、押した位置の吹き出しを探す。 */
+  const tapMark = async (x: number, y: number) => {
+    try {
+      const places = await Promise.all(
+        marks.map((m) =>
+          map.current!.pointForCoordinate({ latitude: m.point.lat, longitude: m.point.lon }),
+        ),
+      );
+      const found = marks[tappedBubble(x, y, places)];
+      if (found) player.current?.playFrom(found.point.elapsedMs);
+    } catch {
+      // 地図の準備や破棄の途中。もう一度押せばよい。
+    }
+  };
 
   const locate = (at: LatLng & { accuracy?: number }) => {
     // 位置が決まる前の、無効な値は使わない。
@@ -110,7 +147,13 @@ export function AppleMap({
   );
 
   return (
-    <View style={styles.fill} onTouchStart={live ? () => setFollowing(false) : undefined}>
+    <View
+      style={styles.fill}
+      onLayout={(e) => {
+        height.current = e.nativeEvent.layout.height;
+      }}
+      onTouchStart={live ? () => setFollowing(false) : undefined}
+    >
       <MapView
         ref={map}
         testID="map"
@@ -124,7 +167,8 @@ export function AppleMap({
         showsUserLocation={showsCurrent && foreground}
         onUserLocationChange={(e) => e.nativeEvent.coordinate && locate(e.nativeEvent.coordinate)}
         rotateEnabled={false}
-        pitchEnabled={false}
+        // 切ると、再生中の傾きも無視される。
+        pitchEnabled={playing}
         showsCompass={false}
       >
         {lines.map((l) => (
@@ -144,6 +188,7 @@ export function AppleMap({
               coordinate={{ latitude: m.point.lat, longitude: m.point.lon }}
               // 吹き出しの先を、地点に合わせる。
               centerOffset={{ x: 0, y: -bubbleHeight / 2 }}
+              onPress={() => player.current?.playFrom(m.point.elapsedMs)}
             >
               <View style={styles.bubble}>
                 <View style={styles.bubbleBody}>
@@ -160,6 +205,15 @@ export function AppleMap({
           endMark(stretches[0].points[0], 'S', startColor, -markSize / 2)
         )}
       </MapView>
+      {playback && (
+        <RoutePlayer
+          ref={player}
+          track={playback}
+          onCamera={showCamera}
+          onActive={setPlaying}
+          onTap={(x, y) => void tapMark(x, y)}
+        />
+      )}
       {live && showsCurrent && !following && (
         <View style={styles.follow}>
           <Button primary label="現在地を追う" onPress={follow} />

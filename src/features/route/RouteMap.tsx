@@ -6,6 +6,7 @@ import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
 import { Button, Center } from '../../common/ui';
 import type { TrackPoint } from '../../domain/models';
+import type { TrackSummary } from '../../domain/trackAnalyzer';
 import type { RouteStretch, TimeMark } from '../../domain/trackView';
 import { AppleMap } from './AppleMap';
 import { RouteSketch } from './RouteSketch';
@@ -24,6 +25,8 @@ interface Props {
   /** 記録画面。線がなくても地図を出し、現在地を追いかける。 */
   live?: boolean;
   showsCurrent?: boolean;
+  /** 走行を再生する記録。Apple の地図を表示している時だけ使える。 */
+  playback?: TrackSummary;
 }
 
 /** ルートの表示。通信に同意した場合だけ Apple の地図を使い、それまでは線だけを描く。 */
@@ -34,6 +37,7 @@ export function RouteMap({
   speedColors = true,
   live = false,
   showsCurrent = false,
+  playback,
 }: Props) {
   const colors = useColors();
   const { settings, save } = useSettings(useServices().db);
@@ -48,6 +52,7 @@ export function RouteMap({
         speedColors={speedColors && !live}
         live={live}
         showsCurrent={showsCurrent}
+        playback={playback}
       />
     );
   }
