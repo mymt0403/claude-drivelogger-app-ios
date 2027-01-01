@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { choose, confirm } from '../../common/dialogs';
 import { useColors } from '../../common/theme';
-import { Button, Note } from '../../common/ui';
+import { Button, IconButton, Note } from '../../common/ui';
 import { useLandscape } from '../../common/useLandscape';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatClock, formatDuration } from '../../domain/format';
@@ -45,7 +45,7 @@ function Frame({
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Button label="キャンセル" onPress={onCancel} />
+        <IconButton icon="close" label="キャンセル" onPress={onCancel} />
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {title}
         </Text>
@@ -76,8 +76,8 @@ function Stepper({
         {label} {value}
       </Text>
       <View style={styles.row}>
-        <Button label="◀" hint={`${label}を前へ`} onPress={() => onMove(-1)} />
-        <Button label="▶" hint={`${label}を後へ`} onPress={() => onMove(1)} />
+        <IconButton icon="chevron_left" label={`${label}を前へ`} onPress={() => onMove(-1)} />
+        <IconButton icon="chevron_right" label={`${label}を後へ`} onPress={() => onMove(1)} />
       </View>
     </View>
   );
@@ -147,7 +147,7 @@ export function SectionEdit({ detail, onDone, onCancel }: Props<ExcludedSection>
         <Stepper label="終点" value={time(to)} onMove={(d) => place(1, stepByTime(times, to, d * step * 1000))} />
       </View>
       <StepPicker seconds={step} onChange={setStep} />
-      <Button primary label="この区間を削除" onPress={() => void submit()} />
+      <Button primary icon="content_cut" label="この区間を削除" onPress={() => void submit()} />
     </Frame>
   );
 }
@@ -185,7 +185,7 @@ export function SplitPick({ detail, onDone, onCancel }: Props<number>) {
         <Stepper label="分割" value={time} onMove={(d) => select(stepByTime(times, index, d * step * 1000))} />
       </View>
       <StepPicker seconds={step} onChange={setStep} />
-      <Button primary label="この地点で分割する" onPress={() => void submit()} />
+      <Button primary icon="call_split" label="この地点で分割する" onPress={() => void submit()} />
     </Frame>
   );
 }

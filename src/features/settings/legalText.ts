@@ -68,6 +68,10 @@ export const legalDocuments = {
         '市区町村の境界',
         '「国土数値情報（行政区域データ）」（国土交通省、2025年1月1日時点）を加工して作成しました。ライセンス：CC BY 4.0\nhttps://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html',
       ],
+      [
+        'ボタンなどの印',
+        'Google の「Material Icons」から必要な形を取り出し、座標を直して使っています。ライセンス：CC BY 4.0\nhttps://fonts.google.com/icons\nhttps://creativecommons.org/licenses/by/4.0/',
+      ],
     ],
   },
 } satisfies Record<string, LegalDocument>;

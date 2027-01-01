@@ -75,6 +75,7 @@ export function RouteMap({
         <View style={styles.accept}>
           <Button
             primary
+            icon="map"
             label="地図を表示"
             onPress={() =>
               void confirmMapNotice().then((ok) => (ok ? save({ mapNoticeAccepted: true }) : null))

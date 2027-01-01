@@ -1,20 +1,13 @@
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
+import type { IconName } from '../../src/common/icons';
 import { useColors } from '../../src/common/theme';
+import { Icon } from '../../src/common/ui';
 
-const icon = (d: string) =>
-  function Icon({ color }: { color: ColorValue }) {
-    return (
-      <Svg width={24} height={24} viewBox="0 0 24 24">
-        {d === '' ? (
-          <Circle cx={12} cy={12} r={8} fill={color} />
-        ) : (
-          <Path d={d} stroke={color} strokeWidth={2} strokeLinecap="round" fill="none" />
-        )}
-      </Svg>
-    );
+const icon = (name: IconName) =>
+  function TabIcon({ color }: { color: ColorValue }) {
+    return <Icon name={name} color={color as string} />;
   };
 
 export default function TabsLayout() {
@@ -28,11 +21,11 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: '記録', tabBarIcon: icon('') }} />
-      <Tabs.Screen name="history" options={{ title: '一覧', tabBarIcon: icon('M5 6H19M5 12H19M5 18H19') }} />
+      <Tabs.Screen name="index" options={{ title: '記録', tabBarIcon: icon('directions_car') }} />
+      <Tabs.Screen name="history" options={{ title: '一覧', tabBarIcon: icon('list') }} />
       <Tabs.Screen
         name="settings"
-        options={{ title: '設定', tabBarIcon: icon('M4 8H11M17 8H20M14 5V11M4 16H7M13 16H20M10 13V19') }}
+        options={{ title: '設定', tabBarIcon: icon('settings') }}
       />
     </Tabs>
   );

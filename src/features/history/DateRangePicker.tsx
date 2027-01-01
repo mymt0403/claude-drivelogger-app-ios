@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useColors } from '../../common/theme';
-import { Button, Note } from '../../common/ui';
+import { Button, IconButton, Note } from '../../common/ui';
 import { formatDate } from '../../domain/format';
 import { pickDay, weeksOf } from './calendar';
 import type { DateRange } from './calendar';
@@ -35,11 +35,11 @@ export function DateRangePicker({
           {range ? `${formatDate(range.from)} 〜 ${formatDate(range.to)}` : '最初の日と最後の日を押してください。'}
         </Note>
         <View style={styles.month}>
-          <Button label="◀" hint="前の月" onPress={() => turn(-1)} />
+          <IconButton icon="chevron_left" label="前の月" onPress={() => turn(-1)} />
           <Text style={{ color: colors.text, fontSize: 17 }}>
             {month.getFullYear()}年{month.getMonth() + 1}月
           </Text>
-          <Button label="▶" hint="次の月" onPress={() => turn(1)} />
+          <IconButton icon="chevron_right" label="次の月" onPress={() => turn(1)} />
         </View>
         <View style={styles.week}>
           {[...'日月火水木金土'].map((d) => (

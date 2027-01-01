@@ -7,7 +7,7 @@ import { confirm } from '../../common/dialogs';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { exportRecordings } from '../../common/sharing';
 import { useColors } from '../../common/theme';
-import { Button, Center, Grid, Metric, Note, useNotice } from '../../common/ui';
+import { Button, Center, Grid, IconButton, Metric, Note, useNotice } from '../../common/ui';
 import { useLandscape } from '../../common/useLandscape';
 import type { RecordingRow } from '../../data/appDatabase';
 import type { RecordingDetail } from '../../data/trackRepository';
@@ -158,28 +158,36 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
       style={[styles.page, { backgroundColor: colors.background }]}
     >
       <View style={[styles.toolbar, { backgroundColor: colors.surface }]}>
-        <Button
-          label="15分"
-          hint="15分ごとの表示"
+        <IconButton
+          icon="schedule"
+          label="15分ごとの表示"
           selected={marks.length > 0 && showMarks}
           // 15分に満たない記録には、切り替える対象がない。
           disabled={marks.length === 0}
           onPress={() => void save({ showTimeMarks: !showMarks })}
         />
-        <Button
-          label="色分け"
-          hint="速度による色分け"
+        <IconButton
+          icon="palette"
+          label="速度による色分け"
           selected={speedColors}
           onPress={() => void save({ showSpeedColors: !speedColors })}
         />
-        <Button
-          label="書き出し"
-          hint="記録を書き出す（CSV・GPX）"
+        <IconButton
+          icon="call_split"
+          label="記録を分割"
+          // 2件とも、線になる長さが要る。
+          disabled={points.length < 3}
+          onPress={() => setEditing('split')}
+        />
+        <IconButton
+          icon="share"
+          label="記録を書き出す（CSV・GPX）"
           onPress={() => void exportRecordings(services, [id], notify)}
         />
-        <Button
-          label="グラフ"
-          hint="グラフへ移動"
+        <IconButton icon="delete" label="この記録を削除" onPress={() => void remove()} />
+        <IconButton
+          icon="show_chart"
+          label="グラフへ移動"
           onPress={() => scroll.current?.scrollTo({ y: chartTop.current })}
         />
       </View>
@@ -227,21 +235,15 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
             <TrackChart track={track} />
           </View>
           <Button
+            icon="content_cut"
             label="不要な区間を削除"
             disabled={!track.segments.some((x) => x.length > 1)}
             onPress={() => setEditing('exclude')}
           />
-          {detail.canUndo && <Button label="直前の編集を取り消す" onPress={() => void undo()} />}
-          {/* 2件とも、線になる長さが要る。 */}
-          <Button
-            label="記録を分割"
-            disabled={points.length < 3}
-            onPress={() => setEditing('split')}
-          />
+          {detail.canUndo && <Button icon="undo" label="直前の編集を取り消す" onPress={() => void undo()} />}
           {detail.split && (
-            <Button label="分割を元に戻す" onPress={() => void join(detail.split!)} />
+            <Button icon="merge" label="分割を元に戻す" onPress={() => void join(detail.split!)} />
           )}
-          <Button label="この記録を削除" onPress={() => void remove()} />
         </ScrollView>
       </View>
       <Modal

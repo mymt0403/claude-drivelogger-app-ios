@@ -19,6 +19,9 @@ jest.mock('expo-keep-awake', () => ({
   deactivateKeepAwake: jest.fn(async () => {}),
 }));
 
+/** 地図は、画面の上から100の所にある。 */
+jest.mock('../../src/common/pageOrigin', () => ({ pageOrigin: async () => ({ x: 0, y: 100 }) }));
+
 const metersPerDegree = 111195.08;
 /** 10 m/s で100秒、赤道から進む。north と east は、進む向きの割合。 */
 const drive = (north = 1, east = 0): TrackPoint[] =>
@@ -299,10 +302,22 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await layout(430, 200);
   expect(mapCommands.animateToRegion).toHaveBeenCalledTimes(1);
   mapCommands.animateToRegion.mockClear();
-  const marks = screen.getAllByTestId('marker').filter((m) => m.props.onPress);
-  expect(marks).toHaveLength(2);
   await waitFor(() => expect(screen.getByLabelText('走行を再生')).toBeEnabled());
-  await fireEvent.press(marks[1]);
+  // 15分と30分の吹き出し。離した位置が遠いか、指が2本なら、地図の操作とみなす。
+  mapCommands.pointForCoordinate.mockReset();
+  const finger = (pageX: number, pageY: number) => ({ pageX, pageY });
+  const touchMap = async (to: number, fingers = 1) => {
+    const surface = screen.getByTestId('map-surface');
+    const touches = [finger(250, 210), finger(300, 210)].slice(0, fingers);
+    await fireEvent(surface, 'touchStart', { nativeEvent: { ...touches[0], touches } });
+    await fireEvent(surface, 'touchEnd', { nativeEvent: { ...finger(to, 210), touches: [] } });
+  };
+  await touchMap(280);
+  await touchMap(250, 2);
+  expect(mapCommands.pointForCoordinate).not.toHaveBeenCalled();
+  mapCommands.pointForCoordinate.mockResolvedValueOnce({ x: 100, y: 120 });
+  mapCommands.pointForCoordinate.mockResolvedValueOnce({ x: 250, y: 120 });
+  await touchMap(252);
   await screen.findByLabelText('再生を閉じる');
   // 切ったままだと、傾きが無視される。
   expect(screen.getByTestId('map').props.pitchEnabled).toBe(true);

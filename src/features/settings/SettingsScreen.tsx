@@ -6,8 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { choose, confirm } from '../../common/dialogs';
 import { useLive, useServices, useSettings } from '../../common/ServicesContext';
 import { exportBackup, restoreBackup } from '../../common/sharing';
+import type { IconName } from '../../common/icons';
 import { useColors } from '../../common/theme';
-import { Note, Segmented, useNotice } from '../../common/ui';
+import { Icon, Note, Segmented, useNotice } from '../../common/ui';
 import { formatBytes } from '../../domain/format';
 import { meterChoices, secondChoices } from '../../domain/recordingSettings';
 import type { AccuracyMode, IntervalMode } from '../../domain/recordingSettings';
@@ -69,16 +70,17 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
   );
   const row = (
     title: string,
-    options: { note?: string; value?: string; onPress?: () => void; disabled?: boolean; side?: ReactNode },
+    options: { icon?: IconName; note?: string; value?: string; onPress?: () => void; disabled?: boolean; side?: ReactNode },
   ) => (
     <Pressable
-      accessible={!options.side}
+      accessible={!options.side || options.onPress != null}
       accessibilityRole={options.onPress ? 'button' : undefined}
       accessibilityState={{ disabled: options.disabled }}
       disabled={!options.onPress || options.disabled}
       onPress={options.onPress}
       style={({ pressed }) => [styles.row, { opacity: options.disabled ? 0.4 : pressed ? 0.6 : 1 }]}
     >
+      {options.icon && <Icon name={options.icon} color={colors.muted} />}
       <View style={styles.fill}>
         <Text style={[styles.text, { color: colors.text }]}>{title}</Text>
         {options.note && <Note>{options.note}</Note>}
@@ -125,6 +127,7 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
         </Note>
         {row('端末の位置情報の設定を開く', {
           note: '「正確な位置情報」がオフの場合は、経路を記録できません',
+          side: <Icon name="open_in_new" color={colors.muted} />,
           onPress: () => void Linking.openSettings(),
         })}
         {header('記録一覧')}
@@ -158,15 +161,17 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
           value: storage ? formatBytes(storage.bytes) : '--',
         })}
         {row('バックアップを作成', {
+          icon: 'backup',
           note: 'すべての記録を1つのファイルにします。共有画面の「ファイルに保存」で端末に残せます',
           disabled: count === 0,
           onPress: () => void exportBackup(services, notify),
         })}
         {row('バックアップから復元', {
+          icon: 'restore',
           note: '端末にない記録だけを追加します。Android 版のバックアップも使えます',
           onPress: () => void restoreBackup(services, notify),
         })}
-        {row('すべての記録を削除', { disabled: count === 0, onPress: () => void deleteAll() })}
+        {row('すべての記録を削除', { icon: 'delete_forever', disabled: count === 0, onPress: () => void deleteAll() })}
         {header('このアプリについて')}
         {row('バージョン', { value: version })}
         {(Object.keys(legalDocuments) as LegalId[]).map((id) => (

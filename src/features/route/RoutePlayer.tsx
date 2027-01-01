@@ -1,16 +1,15 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import type { ReactNode, Ref } from 'react';
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { choose, confirm } from '../../common/dialogs';
-import { carIcon } from '../../common/icons';
 import { playbackNotice } from '../../common/notices';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
-import { useNotice } from '../../common/ui';
+import { IconButton, useNotice } from '../../common/ui';
 import { formatDistance, formatDuration, formatSpeed } from '../../domain/format';
 import { clamp } from '../../domain/models';
 import { vehicles } from '../../domain/recordingSettings';
@@ -193,9 +192,7 @@ export function RoutePlayer({ ref, track, onCamera, onActive, onTap }: Props) {
     return (
       <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <View style={[styles.controls, { backgroundColor: colors.surface }]}>
-          <IconButton label="走行を再生" disabled={!settings} onPress={() => void open()}>
-            <Path d={playIcon} fill={colors.primary} />
-          </IconButton>
+          <IconButton icon="play_arrow" label="走行を再生" disabled={!settings} onPress={() => void open()} />
         </View>
         {notice}
       </View>
@@ -268,31 +265,16 @@ export function RoutePlayer({ ref, track, onCamera, onActive, onTap }: Props) {
       </View>
       <View style={[styles.controls, { backgroundColor: colors.surface }]}>
         <IconButton
+          icon={running ? 'pause' : shown.finished ? 'replay' : 'play_arrow'}
           label={running ? '再生を一時停止' : shown.finished ? '最初から再生' : '再生を続ける'}
           onPress={toggle}
-        >
-          {!running && shown.finished ? (
-            <Path
-              d="M7 7.5A7 7 0 1 1 5 13M7 3V8H12"
-              stroke={colors.primary}
-              strokeWidth={2.2}
-              fill="none"
-            />
-          ) : (
-            <Path d={running ? 'M6 5H10V19H6ZM14 5H18V19H14Z' : playIcon} fill={colors.primary} />
-          )}
-        </IconButton>
-        <IconButton label="車の種類" value={vehicles[vehicle]} onPress={() => void pickVehicle()}>
-          {vehicle === 'motorcycle' ? (
-            <G stroke={colors.primary} strokeWidth={2} fill="none" strokeLinejoin="round">
-              <Circle cx={5.5} cy={16} r={3.5} />
-              <Circle cx={18.5} cy={16} r={3.5} />
-              <Path d="M5.5 16L9 11H15L11.5 16ZM18.5 16L15 7H12M5 10.5H9" />
-            </G>
-          ) : (
-            <Path d={carIcon} fill={colors.primary} fillRule="evenodd" />
-          )}
-        </IconButton>
+        />
+        <IconButton
+          icon={vehicle === 'motorcycle' ? 'two_wheeler' : 'directions_car'}
+          label="車の種類"
+          value={vehicles[vehicle]}
+          onPress={() => void pickVehicle()}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="再生の速さ"
@@ -304,44 +286,10 @@ export function RoutePlayer({ ref, track, onCamera, onActive, onTap }: Props) {
             {speed}倍
           </Text>
         </Pressable>
-        <IconButton label="再生を閉じる" onPress={close}>
-          <Path d="M6 6L18 18M18 6L6 18" stroke={colors.primary} strokeWidth={2.2} />
-        </IconButton>
+        <IconButton icon="close" label="再生を閉じる" onPress={close} />
       </View>
       {notice}
     </View>
-  );
-}
-
-const playIcon = 'M8 5V19L19 12Z';
-
-function IconButton({
-  label,
-  value,
-  disabled,
-  onPress,
-  children,
-}: {
-  label: string;
-  value?: string;
-  disabled?: boolean;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityValue={value ? { text: value } : undefined}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.icon, { opacity: disabled ? 0.35 : pressed ? 0.6 : 1 }]}
-    >
-      <Svg width={24} height={24} viewBox="0 0 24 24">
-        {children}
-      </Svg>
-    </Pressable>
   );
 }
 
@@ -394,7 +342,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 22,
   },
-  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   speed: { minWidth: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
   speedText: { fontSize: 15, fontWeight: '600' },
   // 吹き出しの先を、車のすぐ上に合わせる。

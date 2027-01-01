@@ -58,7 +58,7 @@ test('色分けと15分ごとの表示を切り替え、選択を保存する (A
   await addRecording(app.services.db, 'a', { seconds: 1000 });
   await show();
   await layOut('走行ルートの図');
-  expect(screen.getByText('15分')).toBeTruthy();
+  expect(screen.getByLabelText('15分ごとの表示')).toBeSelected();
   expect(screen.queryByText('20〜40')).toBeNull();
   await press('速度による色分け');
   expect(await screen.findByText('20〜40')).toBeTruthy();
@@ -79,7 +79,7 @@ test('同意した後は Apple の地図に、始点・終点と15分ごとの�
   const map = await screen.findByTestId('map');
   expect(map.props.showsUserLocation).toBe(false);
   expect(screen.getAllByTestId('marker')).toHaveLength(3);
-  expect(screen.getAllByText('15分')).toHaveLength(2);
+  expect(screen.getAllByText('15分')).toHaveLength(1);
   expect(screen.getAllByTestId('line')[0].props.strokeColor).toBe('#ff6d00');
   await press('速度による色分け');
   await waitFor(() =>

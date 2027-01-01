@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
+import type { GestureResponderEvent } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import type { LatLng } from 'react-native-maps';
 
-import { Button } from '../../common/ui';
+import { pageOrigin } from '../../common/pageOrigin';
+import { IconButton } from '../../common/ui';
 import type { TrackPoint } from '../../domain/models';
 import type { TrackSummary } from '../../domain/trackAnalyzer';
 import type { RouteStretch, TimeMark } from '../../domain/trackView';
@@ -100,7 +103,7 @@ export function AppleMap({
     if (!playing) map.current?.animateToRegion(routeRegion(stretches), 0);
     else if (camera.current) showCamera(camera.current);
   };
-  /** 再生中は地図が操作を受け取らないため、押した位置の吹き出しを探す。 */
+  /** 押した位置の吹き出しを探し、その時点から再生する。 */
   const tapMark = async (x: number, y: number) => {
     try {
       const places = await Promise.all(
@@ -113,6 +116,22 @@ export function AppleMap({
     } catch {
       // 地図の準備や破棄の途中。もう一度押せばよい。
     }
+  };
+  /**
+   * 印の onPress は、地図の側の「押した」の判定に負けて届かないことがあるため、指の動きから判定する。
+   * 2本目の指か、10を超える移動があれば、地図の操作とみなす。
+   */
+  const surface = useRef<ComponentRef<typeof View>>(null);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const touchStart = ({ nativeEvent: e }: GestureResponderEvent) => {
+    press.current = e.touches.length === 1 ? { x: e.pageX, y: e.pageY } : null;
+  };
+  const touchEnd = async ({ nativeEvent: e }: GestureResponderEvent) => {
+    const from = press.current;
+    press.current = null;
+    if (!from || !surface.current || Math.hypot(e.pageX - from.x, e.pageY - from.y) > 10) return;
+    const origin = await pageOrigin(surface.current);
+    await tapMark(from.x - origin.x, from.y - origin.y);
   };
 
   const locate = (at: LatLng & { accuracy?: number }) => {
@@ -165,57 +184,67 @@ export function AppleMap({
       onLayout={(e) => resize(e.nativeEvent.layout)}
       onTouchStart={live ? () => setFollowing(false) : undefined}
     >
-      <MapView
-        ref={map}
-        testID="map"
-        accessibilityLabel="地図"
+      <View
+        ref={surface}
+        testID="map-surface"
         style={styles.fill}
-        initialRegion={initial}
-        onMapReady={() => {
-          ready.current = true;
-          if (live && following) center();
+        onTouchStart={playback && touchStart}
+        onTouchEnd={playback && ((e) => void touchEnd(e))}
+        onTouchCancel={() => {
+          press.current = null;
         }}
-        showsUserLocation={showsCurrent && foreground}
-        onUserLocationChange={(e) => e.nativeEvent.coordinate && locate(e.nativeEvent.coordinate)}
-        rotateEnabled={false}
-        // 切ると、再生中の傾きも無視される。
-        pitchEnabled={playing}
-        showsCompass={false}
       >
-        {lines.map((l) => (
-          <Polyline
-            key={l.key}
-            coordinates={l.coordinates}
-            strokeColor={l.color}
-            strokeWidth={l.width}
-            lineCap="round"
-            lineJoin="round"
-          />
-        ))}
-        {!live &&
-          marks.map((m) => (
-            <Marker
-              key={m.minutes}
-              coordinate={{ latitude: m.point.lat, longitude: m.point.lon }}
-              // 吹き出しの先を、地点に合わせる。
-              centerOffset={{ x: 0, y: -bubbleHeight / 2 }}
-              onPress={() => player.current?.playFrom(m.point.elapsedMs)}
-            >
-              <View style={styles.bubble}>
-                <View style={styles.bubbleBody}>
-                  <Text allowFontScaling={false} style={styles.bubbleText}>{`${m.minutes}分`}</Text>
-                </View>
-                <View style={styles.bubbleTip} />
-              </View>
-            </Marker>
+        <MapView
+          ref={map}
+          testID="map"
+          accessibilityLabel="地図"
+          style={styles.fill}
+          initialRegion={initial}
+          onMapReady={() => {
+            ready.current = true;
+            if (live && following) center();
+          }}
+          showsUserLocation={showsCurrent && foreground}
+          onUserLocationChange={(e) => e.nativeEvent.coordinate && locate(e.nativeEvent.coordinate)}
+          rotateEnabled={false}
+          // 切ると、再生中の傾きも無視される。
+          pitchEnabled={playing}
+          showsCompass={false}
+        >
+          {lines.map((l) => (
+            <Polyline
+              key={l.key}
+              coordinates={l.coordinates}
+              strokeColor={l.color}
+              strokeWidth={l.width}
+              lineCap="round"
+              lineJoin="round"
+            />
           ))}
-        {!live && stretches.length > 0 && (
-          endMark(stretches.at(-1)!.points.at(-1)!, 'F', finishColor, markSize / 2)
-        )}
-        {!live && stretches.length > 0 && (
-          endMark(stretches[0].points[0], 'S', startColor, -markSize / 2)
-        )}
-      </MapView>
+          {!live &&
+            marks.map((m) => (
+              <Marker
+                key={m.minutes}
+                coordinate={{ latitude: m.point.lat, longitude: m.point.lon }}
+                // 吹き出しの先を、地点に合わせる。
+                centerOffset={{ x: 0, y: -bubbleHeight / 2 }}
+              >
+                <View style={styles.bubble}>
+                  <View style={styles.bubbleBody}>
+                    <Text allowFontScaling={false} style={styles.bubbleText}>{`${m.minutes}分`}</Text>
+                  </View>
+                  <View style={styles.bubbleTip} />
+                </View>
+              </Marker>
+            ))}
+          {!live && stretches.length > 0 && (
+            endMark(stretches.at(-1)!.points.at(-1)!, 'F', finishColor, markSize / 2)
+          )}
+          {!live && stretches.length > 0 && (
+            endMark(stretches[0].points[0], 'S', startColor, -markSize / 2)
+          )}
+        </MapView>
+      </View>
       {playback && (
         <RoutePlayer
           ref={player}
@@ -227,7 +256,7 @@ export function AppleMap({
       )}
       {live && showsCurrent && !following && (
         <View style={styles.follow}>
-          <Button primary label="現在地を追う" onPress={follow} />
+          <IconButton raised icon="my_location" label="現在地を追う" onPress={follow} />
         </View>
       )}
     </View>

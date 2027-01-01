@@ -1,11 +1,66 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
+import Svg, { Path } from 'react-native-svg';
 
+import { icons } from './icons';
+import type { IconName } from './icons';
 import { useColors } from './theme';
+
+export function Icon({ name, color, size = 24 }: { name: IconName; color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+      <Path d={icons[name]} fill={color} />
+    </Svg>
+  );
+}
+
+interface IconButtonProps {
+  icon: IconName;
+  /** 印だけでは読み上げられないため、必ず付ける。 */
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  /** 切り替えボタンの、オン・オフ。渡さなければ、押すだけのボタンになる。 */
+  selected?: boolean;
+  /** 地図の上に置く時の、丸い地。 */
+  raised?: boolean;
+  /** 読み上げで伝える、今の値。 */
+  value?: string;
+}
+
+/** 印だけのボタン。 */
+export function IconButton({ icon, label, onPress, disabled, selected, raised, value }: IconButtonProps) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected }}
+      accessibilityValue={value ? { text: value } : undefined}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.iconButton,
+        {
+          backgroundColor: selected
+            ? colors.primary
+            : selected === false || raised
+              ? colors.recording
+              : undefined,
+          opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
+        },
+      ]}
+    >
+      <Icon name={icon} color={selected ? colors.onPrimary : colors.primary} />
+    </Pressable>
+  );
+}
 
 interface ButtonProps {
   label: string;
+  /** 文字の左に添える印。 */
+  icon?: IconName;
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
@@ -15,9 +70,10 @@ interface ButtonProps {
   selected?: boolean;
 }
 
-export function Button({ label, onPress, primary, disabled, hint, selected }: ButtonProps) {
+export function Button({ label, icon, onPress, primary, disabled, hint, selected }: ButtonProps) {
   const colors = useColors();
   const filled = primary || selected;
+  const color = filled ? colors.onPrimary : colors.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,9 +90,8 @@ export function Button({ label, onPress, primary, disabled, hint, selected }: Bu
         },
       ]}
     >
-      <Text style={[styles.buttonText, { color: filled ? colors.onPrimary : colors.primary }]}>
-        {label}
-      </Text>
+      {icon && <Icon name={icon} color={color} size={20} />}
+      <Text style={[styles.buttonText, { color }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -138,11 +193,14 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 22,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  buttonText: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
+  iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: 8 },
   fill: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },

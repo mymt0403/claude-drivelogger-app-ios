@@ -6,7 +6,7 @@ import { confirm } from '../../common/dialogs';
 import { locationNotice } from '../../common/notices';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
-import { Button, Grid, Metric, Note } from '../../common/ui';
+import { Button, Grid, IconButton, Metric, Note } from '../../common/ui';
 import { useLandscape } from '../../common/useLandscape';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatDistance, formatDuration, formatMeters, formatSpeed } from '../../domain/format';
@@ -89,12 +89,12 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
           : null;
   const buttons = (
     <>
-      {state === 'idle' && wide(<Button primary label="記録を開始" onPress={() => void start()} />)}
+      {state === 'idle' && wide(<Button primary icon="fiber_manual_record" label="記録を開始" onPress={() => void start()} />)}
       {state === 'recording' &&
-        wide(<Button primary label="一時停止" onPress={() => void r.pause()} />)}
+        wide(<Button primary icon="pause" label="一時停止" onPress={() => void r.pause()} />)}
       {(state === 'paused' || state === 'interrupted') &&
-        wide(<Button primary label="再開" onPress={() => void r.resume()} />)}
-      {session && wide(<Button label="終了" onPress={() => void finish()} />)}
+        wide(<Button primary icon="play_arrow" label="再開" onPress={() => void r.resume()} />)}
+      {session && wide(<Button icon="stop" label="終了" onPress={() => void finish()} />)}
     </>
   );
   const bar = { backgroundColor: state === 'recording' ? colors.recording : colors.surface };
@@ -108,16 +108,16 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
         <View style={styles.fill}>
           <RouteMap live stretches={stretches} showsCurrent={canLocate} />
           <View style={styles.expand}>
-            <Button
-              primary
-              label={expanded ? '縮小' : '拡大'}
-              hint={expanded ? '地図を元の大きさに戻す' : '地図を拡大'}
+            <IconButton
+              raised
+              icon={expanded ? 'fullscreen_exit' : 'fullscreen'}
+              label={expanded ? '地図を元の大きさに戻す' : '地図を拡大'}
               onPress={() => onExpand(!expanded)}
             />
           </View>
           {settings?.mapNoticeAccepted && status && !canLocate && (
             <View style={styles.locate}>
-              <Button primary label="現在地を表示" onPress={() => void showCurrent()} />
+              <Button primary icon="my_location" label="現在地を表示" onPress={() => void showCurrent()} />
             </View>
           )}
         </View>

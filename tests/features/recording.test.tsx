@@ -186,7 +186,7 @@ test('現在地を追い、地図に触れたら止め、ボタンで戻す', as
   await fireEvent(map, 'touchStart');
   await move(35.2);
   expect(mapCommands.animateCamera).toHaveBeenCalledTimes(2);
-  await press('現在地を追う');
+  await fireEvent.press(await screen.findByLabelText('現在地を追う'));
   expect(mapCommands.animateCamera).toHaveBeenLastCalledWith({
     center: { latitude: 35.2, longitude: 139 },
   });
@@ -200,7 +200,7 @@ test('記録中は線を1色で描き、地図を広げても操作できる (A-
   expect(line.props.strokeColor).toBe('#ff6d00');
   expect(screen.queryAllByTestId('marker')).toHaveLength(0);
   const map = screen.getByTestId('map');
-  await press('拡大');
+  await fireEvent.press(await screen.findByLabelText('地図を拡大'));
   expect(screen.getByText('現在速度（平均）')).toBeTruthy();
   expect(screen.queryByText('水平精度')).toBeNull();
   // 広げても、地図を作り直さない。

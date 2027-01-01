@@ -57,6 +57,14 @@ final class EditingTests: AppTestCase {
   }
 
   func test3SplitAndJoin() {
+    open()
+    need(app.buttons.matching(
+      NSPredicate(format: "label == '一覧' OR label BEGINSWITH '一覧, '")
+    ).firstMatch, "一覧").tap()
+    tap("選択")
+    tap("すべて選択")
+    needText("選択をやめる")
+    shot("select")
     openDetail()
     let distance = metric("走行距離")
     tap("記録を分割")
@@ -131,17 +139,23 @@ final class EditingTests: AppTestCase {
     need(button("最初から再生"), "最初から再生", within: 60)
     XCTAssertEqual(number("再生中の値 走行距離"), distance, "終点で詳細の値と一致しない")
     shot("play-finish")
-    tap("再生を閉じる")
-    XCTAssertTrue(button("再生を閉じる").waitForNonExistence(timeout: 10), "再生が閉じない")
-    pause(3)
-    shot("play-closed")
+    // 120倍のままでは、15分の地点から3秒ほどで終点に着き、止める操作が間に合わない。
+    tap("再生の速さ")
+    need(element(startingWith: "10倍"), "10倍").tap()
 
     // 15分の吹き出しを押すと、その時点から始まる。
     // 地図の印は部品として見つからないため、iPhone 17 の画像で確かめた位置を押す。
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.678, dy: 0.399)).tap()
-    tap("再生を一時停止")
-    // 15分の地点は13.3 km。始点から始まった場合は、ここまでに届かない。
-    XCTAssertGreaterThanOrEqual(number("再生中の値 走行距離"), 13, "15分の地点から始まらない")
+    // 反応しないことがあったため、3回とも始まることを確かめる。
+    for turn in 1...3 {
+      tap("再生を閉じる")
+      XCTAssertTrue(button("再生を閉じる").waitForNonExistence(timeout: 10), "再生が閉じない")
+      pause(3)
+      if turn == 1 { shot("play-closed") }
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.678, dy: 0.399)).tap()
+      need(button("再生を一時停止"), "\(turn)回目の再生を一時停止").tap()
+      // 15分の地点は13.3 km。始点から始まった場合は、ここまでに届かない。
+      XCTAssertGreaterThanOrEqual(number("再生中の値 走行距離"), 13, "15分の地点から始まらない")
+    }
     pause(3)
     shot("play-bubble")
   }

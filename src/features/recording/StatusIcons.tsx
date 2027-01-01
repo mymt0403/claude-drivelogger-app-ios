@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { carIcon } from '../../common/icons';
+import { icons } from '../../common/icons';
 import { useColors } from '../../common/theme';
 import { healthText } from '../../domain/recorderHealth';
 import type { Health } from '../../domain/recorderHealth';
@@ -25,10 +25,9 @@ export function StateIcon({ state }: { state: RecordingView['state'] }) {
         strokeWidth={2}
       />
       <Path
-        d={carIcon}
-        transform="translate(8 7)"
+        d={idle ? icons.directions_car_outlined : icons.directions_car}
+        transform="translate(8 8)"
         fill={idle ? colors.muted : colors.background}
-        fillRule="evenodd"
       />
       {!idle && <Circle cx={34} cy={31} r={8.5} fill="#ffffff" stroke="#424242" />}
       {state === 'recording' && <Circle cx={34} cy={31} r={5} fill="#e53935" />}

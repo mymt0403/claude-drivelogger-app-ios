@@ -6,7 +6,7 @@ import { confirm } from '../../common/dialogs';
 import { useLive, useServices, useSettings } from '../../common/ServicesContext';
 import { exportRecordings } from '../../common/sharing';
 import { useColors } from '../../common/theme';
-import { Button, Center, useNotice } from '../../common/ui';
+import { Button, Center, Icon, IconButton, useNotice } from '../../common/ui';
 import { toHistoryItem } from '../../data/historyItems';
 import { algoVersion } from '../../data/trackRepository';
 import { formatDate, formatDateTime, formatDistance, formatShortDuration } from '../../domain/format';
@@ -123,53 +123,66 @@ export function HistoryScreen({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
+        {selected && <IconButton icon="close" label="選択をやめる" onPress={() => setSelected(null)} />}
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {selected ? `${selected.size}件を選択中` : '記録一覧'}
         </Text>
-        {!selected && (
+        {selected ? (
           <>
-            <Button
-              label={ascending ? '古い順' : '新しい順'}
-              hint={ascending ? '新しい順にする' : '古い順にする'}
+            <IconButton
+              icon="select_all"
+              label="すべて選択"
+              onPress={() => setSelected(new Set(items.map((i) => i.id)))}
+            />
+            <IconButton
+              icon="share"
+              label="記録を書き出す（CSV・GPX）"
+              disabled={selected.size === 0}
+              onPress={() =>
+                void exportRecordings(
+                  services,
+                  items.filter((i) => selected.has(i.id)).map((i) => i.id),
+                  notify,
+                )
+              }
+            />
+            <IconButton icon="delete" label="削除" disabled={selected.size === 0} onPress={() => void remove()} />
+          </>
+        ) : (
+          <>
+            <IconButton
+              icon={ascending ? 'arrow_upward' : 'arrow_downward'}
+              label={ascending ? '新しい順にする' : '古い順にする'}
               onPress={() => setAscending(!ascending)}
             />
-            <Button label="選択" disabled={items.length === 0} onPress={() => setSelected(new Set())} />
+            <IconButton
+              icon="checklist"
+              label="選択"
+              disabled={items.length === 0}
+              onPress={() => setSelected(new Set())}
+            />
           </>
         )}
       </View>
-      {selected ? (
-        <View style={styles.row}>
-          <Button label="やめる" hint="選択をやめる" onPress={() => setSelected(null)} />
-          <Button label="すべて" hint="すべて選択" onPress={() => setSelected(new Set(items.map((i) => i.id)))} />
-          <Button
-            label="書き出し"
-            hint="記録を書き出す（CSV・GPX）"
-            disabled={selected.size === 0}
-            onPress={() =>
-              void exportRecordings(
-                services,
-                items.filter((i) => selected.has(i.id)).map((i) => i.id),
-                notify,
-              )
-            }
-          />
-          <Button label="削除" disabled={selected.size === 0} onPress={() => void remove()} />
-        </View>
-      ) : (
+      {!selected && (
         // 選択中に条件を変えると、見えない記録まで選ばれたままになるため隠す。
         <>
-          <TextInput
-            accessibilityLabel="出発地で検索"
-            placeholder="出発地で検索"
-            placeholderTextColor={colors.muted}
-            clearButtonMode="while-editing"
-            autoCorrect={false}
-            value={origin}
-            onChangeText={setOrigin}
-            style={[styles.input, { color: colors.text, backgroundColor: colors.surface }]}
-          />
+          <View style={[styles.search, { backgroundColor: colors.surface }]}>
+            <Icon name="search" color={colors.muted} />
+            <TextInput
+              accessibilityLabel="出発地で検索"
+              placeholder="出発地で検索"
+              placeholderTextColor={colors.muted}
+              clearButtonMode="while-editing"
+              autoCorrect={false}
+              value={origin}
+              onChangeText={setOrigin}
+              style={[styles.input, { color: colors.text }]}
+            />
+          </View>
           <View style={styles.row}>
             <Button
+              icon="date_range"
               label={dates ? `${formatDate(dates.from)} 〜 ${formatDate(dates.to)}` : '日付の範囲'}
               onPress={() => setPicking(true)}
             />
@@ -221,7 +234,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   title: { flex: 1, fontSize: 22, fontWeight: 'bold' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  input: { marginHorizontal: 16, marginBottom: 8, minHeight: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, borderRadius: 10, paddingHorizontal: 12 },
+  input: { flex: 1, minHeight: 44, fontSize: 16 },
   tile: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1 },
   mark: { alignSelf: 'flex-start', marginTop: 4, borderRadius: 8, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2, fontSize: 13 },
 });
