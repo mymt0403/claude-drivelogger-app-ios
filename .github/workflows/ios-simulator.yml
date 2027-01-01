@@ -133,14 +133,14 @@ jobs:
             cp tests/fixtures/reference.dlbackup "$data/app.db"
             e2e test-without-building -only-testing:E2E/EditingTests || failed=1
           fi
-          grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED" out/e2e.log \
+          grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED|^拡大率: " out/e2e.log \
             | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -60 | tee out/e2e.txt || true
           if [ $failed = 1 ]; then
             echo "::error title=操作のテスト::$(grep -v ' passed ' out/e2e.txt | head -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           fi
           # 1件も動かずに成功したことにしない。
-          [ "$(grep -c "^Test Case .* passed" out/e2e.txt)" = 6 ] || { echo '::error::操作のテストの数が合わない'; exit 1; }
+          [ "$(grep -c "^Test Case .* passed" out/e2e.txt)" = 7 ] || { echo '::error::操作のテストの数が合わない'; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

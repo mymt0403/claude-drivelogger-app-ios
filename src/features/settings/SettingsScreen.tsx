@@ -11,6 +11,7 @@ import { Note, Segmented, useNotice } from '../../common/ui';
 import { formatBytes } from '../../domain/format';
 import { meterChoices, secondChoices } from '../../domain/recordingSettings';
 import type { AccuracyMode, IntervalMode } from '../../domain/recordingSettings';
+import { confirmMapNotice } from '../route/RouteMap';
 import { legalDocuments } from './legalText';
 import type { LegalId } from './legalText';
 
@@ -134,6 +135,20 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
               value={s?.showExcludedMark ?? true}
               disabled={!s}
               onValueChange={(showExcludedMark) => void save({ showExcludedMark })}
+            />
+          ),
+        })}
+        {header('地図')}
+        {row('Apple の地図を表示', {
+          note: 'オフにすると、通信せずにルートの線だけを表示します',
+          side: (
+            <Switch
+              accessibilityLabel="Apple の地図を表示"
+              value={s?.mapNoticeAccepted ?? false}
+              disabled={!s}
+              onValueChange={async (on) => {
+                if (!on || (await confirmMapNotice())) await save({ mapNoticeAccepted: on });
+              }}
             />
           ),
         })}

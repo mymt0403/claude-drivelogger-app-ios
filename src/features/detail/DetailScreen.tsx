@@ -14,7 +14,8 @@ import { formatDateTime, formatDistance, formatDuration, formatSpeed } from '../
 import { placeLabel } from '../../domain/historyQuery';
 import type { ExcludedSection } from '../../domain/models';
 import { averageSpeedMps, movingAverageSpeedMps } from '../../domain/trackAnalyzer';
-import { RouteSketch, SpeedLegend } from '../route/RouteSketch';
+import { RouteMap } from '../route/RouteMap';
+import { SpeedLegend } from '../route/RouteSketch';
 import { SectionEdit, SplitPick } from './EditScreens';
 import { TrackChart } from './TrackChart';
 
@@ -181,7 +182,7 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
         />
       </View>
       <View style={styles.route}>
-        <RouteSketch
+        <RouteMap
           stretches={stretches}
           marks={showMarks ? marks : undefined}
           speedColors={speedColors}

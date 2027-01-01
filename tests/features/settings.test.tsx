@@ -49,6 +49,22 @@ test('記録の間隔と精度を保存する', async () => {
   });
 });
 
+test('地図は説明に同意した時だけオンにし、いつでもオフにできる', async () => {
+  await show();
+  const flip = async (on: boolean) =>
+    fireEvent(await screen.findByLabelText('Apple の地図を表示'), 'valueChange', on);
+  const saved = async () => (await app.services.db.settingValues()).map_notice_accepted ?? 'false';
+  await screen.findByText('1 秒');
+  answerConfirm(false);
+  await flip(true);
+  expect(await saved()).toBe('false');
+  answerConfirm();
+  await flip(true);
+  await waitFor(async () => expect(await saved()).toBe('true'));
+  await flip(false);
+  await waitFor(async () => expect(await saved()).toBe('false'));
+});
+
 test('バックアップを作り、別の端末で復元する', async () => {
   await addRecording(app.services.db, 'a');
   await show();

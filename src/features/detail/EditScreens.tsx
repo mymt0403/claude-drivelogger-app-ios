@@ -12,7 +12,7 @@ import { clamp } from '../../domain/models';
 import type { ExcludedSection, TrackPoint } from '../../domain/models';
 import { stepByTime } from '../../domain/timeStep';
 import { activeAt } from '../../domain/trackAnalyzer';
-import { RouteSketch } from '../route/RouteSketch';
+import { RouteMap } from '../route/RouteMap';
 import { PointSlider } from './PointSlider';
 
 interface Props<T> {
@@ -49,7 +49,7 @@ function Frame({
         </Text>
       </View>
       <View style={styles.page}>
-        <RouteSketch stretches={detail.stretches} highlight={highlight} />
+        <RouteMap stretches={detail.stretches} highlight={highlight} />
       </View>
       <View style={styles.panel}>{children}</View>
     </SafeAreaView>

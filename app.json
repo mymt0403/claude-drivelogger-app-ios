@@ -14,7 +14,7 @@
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ja",
         "UIBackgroundModes": ["location"],
-        "NSLocationWhenInUseUsageDescription": "走行経路を記録するために使います。記録中は、画面を消している間も取得します。位置情報は端末内にだけ保存します。",
+        "NSLocationWhenInUseUsageDescription": "走行経路を記録するために使います。記録中は、画面を消している間も取得します。記録していない時は、地図に現在地を示すためにだけ使います。位置の記録は端末内にだけ保存します。",
         "ITSAppUsesNonExemptEncryption": false
       }
     }

@@ -6,6 +6,8 @@ final class RecordingTests: AppTestCase {
   /// 他のアプリを使っている間も、途切れずに記録が続くこと。
   func test1RecordsInBackground() {
     open()
+    tap("地図を表示")
+    tapAlert("地図を表示する")
     tap("記録を開始")
     tapAlert("同意して続ける")
     allowLocation()
@@ -13,6 +15,12 @@ final class RecordingTests: AppTestCase {
     needText("GPSを受信しています", within: 30)
     wait("走行距離", toReach: 0.1, within: 60)
     shot("recording")
+    tap("地図を拡大")
+    needText("現在速度（平均）")
+    pause(2)
+    shot("recording-expanded")
+    tap("地図を元の大きさに戻す")
+    needText("水平精度")
 
     let before = number("走行時間")
     XCUIDevice.shared.press(.home)
@@ -22,7 +30,7 @@ final class RecordingTests: AppTestCase {
 
     finish()
     shot("finished")
-    XCTAssertGreaterThan(number("保存した点"), 40)
+    XCTAssertGreaterThan(number("直前の記録"), 40)
     XCTAssertLessThanOrEqual(number("点の間隔の最大"), 5, "裏にいる間に途切れた")
   }
 
@@ -53,7 +61,7 @@ final class RecordingTests: AppTestCase {
     needText("GPSを受信しています", within: 30)
 
     finish()
-    XCTAssertGreaterThan(number("保存した点"), 10)
+    XCTAssertGreaterThan(number("直前の記録"), 10)
     XCTAssertGreaterThan(number("点の間隔の最大"), 10, "中断した区間が残っていない")
   }
 

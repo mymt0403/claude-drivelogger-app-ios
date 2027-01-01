@@ -147,6 +147,8 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
       const s = settingsFromMap(await db.settingValues());
       await db.putSettings(settingsToMap({ ...s, locationNoticeAccepted: true }));
     },
+    /** 記録を始めずに、地図へ現在地を示すための許可を得る。 */
+    allowLocation: () => act(allowed),
     start: () =>
       act(async () => {
         await allowed();

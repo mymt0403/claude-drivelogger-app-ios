@@ -22,10 +22,12 @@ interface Props {
   /** 削除や分割の対象として強調する線。 */
   highlight?: readonly (readonly TrackPoint[])[];
   speedColors?: boolean;
+  /** 記録中。始点・終点の印を出さない。 */
+  live?: boolean;
 }
 
 /** 通信せずにルートの線だけを描く。2本の指で拡大し、1本の指で動かせる。 */
-export function RouteSketch({ stretches, marks = noMarks, highlight = noLines, speedColors = true }: Props) {
+export function RouteSketch({ stretches, marks = noMarks, highlight = noLines, speedColors = true, live = false }: Props) {
   const colors = useColors();
   const [size, setSize] = useState<Size | null>(null);
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
@@ -93,6 +95,7 @@ export function RouteSketch({ stretches, marks = noMarks, highlight = noLines, s
       accessible
       accessibilityRole="image"
       accessibilityLabel="走行ルートの図"
+      accessibilityValue={{ text: `${view.scale.toFixed(1)}倍` }}
       style={[styles.fill, { backgroundColor: colors.surface }]}
       onLayout={(e) => setSize(e.nativeEvent.layout)}
       onStartShouldSetResponder={() => true}
@@ -145,8 +148,8 @@ export function RouteSketch({ stretches, marks = noMarks, highlight = noLines, s
               </G>
             );
           })}
-          {endMark(stretches.at(-1)!.points.at(-1)!, 'F', finishColor, side)}
-          {endMark(stretches[0].points[0], 'S', startColor, -side)}
+          {!live && endMark(stretches.at(-1)!.points.at(-1)!, 'F', finishColor, side)}
+          {!live && endMark(stretches[0].points[0], 'S', startColor, -side)}
         </Svg>
       )}
     </View>

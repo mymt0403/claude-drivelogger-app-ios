@@ -27,7 +27,7 @@ tool/dev.ps1            開発コマンドの入口（PATH は変えない）
 
 ## 3. Swift モジュールの窓口
 
-`start` `pause` `resume` `finish` `listSessions` `fetchFixes` `fetchBreaks` `acknowledge` `closeSession` `requestPermission` `status` `dataDirectory`。現在地の表示用の窓口は手順4で加える。Android 版の `pigeons/recorder_api.dart` に合わせる。
+`start` `pause` `resume` `finish` `listSessions` `fetchFixes` `fetchBreaks` `acknowledge` `closeSession` `requestPermission` `status` `dataDirectory`。現在地は地図の部品が示すため、窓口は設けない（DECISIONS D-16）。Android 版の `pigeons/recorder_api.dart` に合わせる。
 
 - 権限は「使用中のみ」。裏での記録は `allowsBackgroundLocationUpdates` と、iOS 17 以上では `CLBackgroundActivitySession` で続ける。
 - 自動の一時停止（`pausesLocationUpdatesAutomatically`）は切る。

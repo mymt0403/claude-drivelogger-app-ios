@@ -46,7 +46,7 @@ export const defaultSettings: RecordingSettings = {
 };
 
 /** 説明の内容（取得する場面）を変えたら番号を上げ、改めて同意を得る。 */
-const locationNoticeKey = 'ios_location_notice_1_accepted';
+const locationNoticeKey = 'ios_location_notice_2_accepted';
 
 /** 保存値が壊れているか選択肢にない場合は、既定値を使う。 */
 export function settingsFromMap(map: Readonly<Record<string, string>>): RecordingSettings {

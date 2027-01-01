@@ -14,12 +14,18 @@ final class EditingTests: AppTestCase {
     shot("graph-speed")
     tap("速度による色分け")
     let route = need(element(startingWith: "走行ルートの図"), "走行ルートの図")
-    route.pinch(withScale: 3, velocity: 2)
+    route.pinch(withScale: 1.5, velocity: 1)
+    pause(1)
+    print("拡大率: \(String(describing: route.value))")
+    shot("zoom-small")
+    route.pinch(withScale: 2, velocity: 1)
+    print("拡大率: \(String(describing: route.value))")
     // この記録は図の中央に線がないため、1本の指で右側の線を引き寄せる。
     route.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(
       forDuration: 0.05,
       thenDragTo: route.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)))
     pause(1)
+    print("拡大率: \(String(describing: route.value))")
     shot("zoom")
   }
 
@@ -75,6 +81,23 @@ final class EditingTests: AppTestCase {
     need(sheet, "共有画面", within: 30)
     pause(2)
     shot("share")
+  }
+
+  /// 名前の順で最後に動かす。これより後は、地図がオンのまま残る。
+  func test5AppleMap() {
+    openDetail()
+    tap("地図を表示")
+    tapAlert("地図を表示する")
+    XCTAssertTrue(button("地図を表示").waitForNonExistence(timeout: 10), "地図に切り替わらない")
+    // 地図の画像は、通信で読み込まれる。
+    pause(8)
+    shot("map-detail")
+    tap("速度による色分け")
+    pause(2)
+    shot("map-speed")
+    tap("不要な区間を削除")
+    pause(5)
+    shot("map-exclude")
   }
 
   private func openDetail() {

@@ -1,14 +1,20 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirm } from '../../common/dialogs';
 import { locationNotice } from '../../common/notices';
-import type { Services } from '../../common/services';
+import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
+import { Button, Grid, Metric, Note } from '../../common/ui';
 import type { RecordingDetail } from '../../data/trackRepository';
-import { formatDateTime, formatDistance, formatDuration, formatMeters, formatSpeed } from '../../domain/format';
+import { formatDistance, formatDuration, formatMeters, formatSpeed } from '../../domain/format';
 import { healthOf, healthText, needsAction } from '../../domain/recorderHealth';
-import { averageSpeedMps } from '../../domain/trackAnalyzer';
+import type { RecordingSettings } from '../../domain/recordingSettings';
+import { averageSpeedMps, movingAverageSpeedMps } from '../../domain/trackAnalyzer';
+import type { RouteStretch } from '../../domain/trackView';
+import { RouteMap } from '../route/RouteMap';
+import { GpsIcon, StateIcon } from './StatusIcons';
 import { useRecorder } from './useRecorder';
 
 const labels = {
@@ -18,168 +24,205 @@ const labels = {
   paused: '一時停止中',
   interrupted: '中断',
 };
+const accuracyLabels = { low: '低', standard: '標準', high: '高' };
+const describe = (s: RecordingSettings) =>
+  `記録の設定：${s.mode === 'time' ? `${s.seconds} 秒` : `${s.meters} m`}ごと・精度 ${accuracyLabels[s.accuracy]}`;
 
-/** 最小の記録画面。実機で裏での記録を確かめるためのもので、地図は手順4で加える。 */
-export function RecordingScreen({ services }: { services: Services }) {
+interface Props {
+  /** 地図を画面いっぱいに広げているか。下のタブを隠すため、外側で持つ。 */
+  expanded: boolean;
+  onExpand: (expanded: boolean) => void;
+}
+
+export function RecordingScreen({ expanded, onExpand }: Props) {
+  const services = useServices();
   const colors = useColors();
+  const { width, height } = useWindowDimensions();
+  const { settings } = useSettings(services.db);
   const r = useRecorder(services);
   const { state, status, session, summary, last } = r.view;
   const health = state === 'recording' && status && session ? healthOf(status, session) : null;
+  const landscape = width > height;
+  const split = landscape && !expanded;
 
+  const stretches = useMemo<RouteStretch[]>(
+    () => (session && summary ? summary.segments.map((points) => ({ band: null, points })) : []),
+    [session, summary],
+  );
+  const canLocate = settings?.locationNoticeAccepted === true && status?.permission === 'granted';
+
+  const accept = async () => {
+    if (await r.noticeAccepted()) return true;
+    if (!(await confirm('位置情報の利用について', locationNotice, '同意して続ける'))) return false;
+    await r.acceptNotice();
+    return true;
+  };
   const start = async () => {
-    if (!(await r.noticeAccepted())) {
-      if (!(await confirm('位置情報の利用について', locationNotice, '同意して続ける'))) return;
-      await r.acceptNotice();
-    }
-    await r.start();
+    if (await accept()) await r.start();
+  };
+  const showCurrent = async () => {
+    if (await accept()) await r.allowLocation();
   };
   const finish = async () => {
     if (await confirm('記録を終了しますか？', '終了した記録は再開できません。', '終了する')) {
       await r.finish();
+      onExpand(false);
     }
   };
 
-  const button = (label: string, onPress: () => void, primary = true) => (
-    <Pressable
-      key={label}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: primary ? colors.primary : 'transparent',
-          borderColor: colors.primary,
-          opacity: pressed ? 0.6 : 1,
-        },
-      ]}
-    >
-      <Text style={[styles.buttonText, { color: primary ? colors.onPrimary : colors.primary }]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-  const metric = (label: string, value: string, large = false) => (
-    <View key={label} accessible style={styles.metric}>
-      <Text style={{ color: colors.muted }}>{label}</Text>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[large ? styles.large : styles.value, { color: colors.text }]}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-
   const fix = session?.latestFix;
+  // 記録していない間は、現在地を受信していても、すべて0を示す（A-10）。
+  const empty = session ? null : 0;
+  const distance = formatDistance(summary?.distanceM ?? empty);
+  const activeMs = session ? summary?.activeMs : 0;
+  const duration = activeMs == null ? '--' : formatDuration(activeMs);
+  const speed = formatSpeed(session ? (fix?.speedMps ?? null) : 0);
+  const average = formatSpeed((summary && averageSpeedMps(summary)) ?? empty);
+
+  const warning =
+    state === 'interrupted'
+      ? '記録が中断しています。保存済みのデータは残っています。再開するか、終了してください。'
+      : health && needsAction(health)
+        ? healthText[health]
+        : state === 'idle' && canLocate && !status?.servicesEnabled
+          ? healthText.locationDisabled
+          : null;
+  const buttons = (
+    <>
+      {state === 'idle' && wide(<Button primary label="記録を開始" onPress={() => void start()} />)}
+      {state === 'recording' &&
+        wide(<Button primary label="一時停止" onPress={() => void r.pause()} />)}
+      {(state === 'paused' || state === 'interrupted') &&
+        wide(<Button primary label="再開" onPress={() => void r.resume()} />)}
+      {session && wide(<Button label="終了" onPress={() => void finish()} />)}
+    </>
+  );
+  const bar = { backgroundColor: state === 'recording' ? colors.recording : colors.surface };
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.page, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {r.error != null && (
-          <View style={[styles.card, { backgroundColor: colors.surface }]}>
-            <Text style={{ color: colors.error }}>{r.error}</Text>
-            {button('設定を開く', () => void Linking.openSettings(), false)}
+    <SafeAreaView
+      edges={expanded ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
+      style={[styles.fill, { backgroundColor: colors.background }]}
+    >
+      <View style={[styles.fill, split && styles.row]}>
+        {/* 開始・警告・拡大で地図を作り直さないよう、いつも同じ場所に置く。 */}
+        <View style={styles.fill}>
+          <RouteMap live stretches={stretches} showsCurrent={canLocate} />
+          <View style={styles.expand}>
+            <Button
+              primary
+              label={expanded ? '縮小' : '拡大'}
+              hint={expanded ? '地図を元の大きさに戻す' : '地図を拡大'}
+              onPress={() => onExpand(!expanded)}
+            />
           </View>
-        )}
-        {state === 'interrupted' && (
-          <Text style={{ color: colors.error }}>
-            記録が中断しています。保存済みのデータは残っています。再開するか、終了してください。
-          </Text>
-        )}
-        {health && (
-          <Text style={{ color: needsAction(health) ? colors.error : colors.muted }}>
-            {healthText[health]}
-          </Text>
-        )}
-        {session && (
-          <View style={styles.grid}>
-            {metric('走行距離', formatDistance(summary?.distanceM ?? null), true)}
-            {metric('走行時間', summary ? formatDuration(summary.activeMs) : '--', true)}
-            {metric('現在速度', formatSpeed(fix?.speedMps ?? null))}
-            {metric('平均速度', formatSpeed(summary && averageSpeedMps(summary)))}
-            {metric('高度', formatMeters(fix?.altitudeM ?? null))}
-            {metric('位置の精度', formatMeters(fix?.horizontalAccuracyM ?? null))}
-          </View>
-        )}
-        {last && (
-          <LastRecording
-            detail={last}
-            metric={metric}
-            share={button(
-              'GPXを共有',
-              () =>
-                void r.act(async () => {
-                  const [path] = await services.exporter.writeGpx([last.recording.id]);
-                  await services.share([path]);
-                }),
-              false,
-            )}
+          {settings?.mapNoticeAccepted && status && !canLocate && (
+            <View style={styles.locate}>
+              <Button primary label="現在地を表示" onPress={() => void showCurrent()} />
+            </View>
+          )}
+        </View>
+        {/* ふだんは1画面に収まる。警告が出た時や、文字が大きい時だけ送れる。 */}
+        <ScrollView
+          alwaysBounceVertical={false}
+          style={split ? styles.side : styles.below}
+          contentContainerStyle={!expanded || r.error || warning ? styles.content : undefined}
+        >
+          {r.error != null && (
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
+              <Text style={{ color: colors.error }}>{r.error}</Text>
+              <Button label="設定を開く" onPress={() => void Linking.openSettings()} />
+            </View>
+          )}
+          {warning && <Text style={{ color: colors.error }}>{warning}</Text>}
+          {!expanded && (
+            <>
+              <Grid>
+                <Metric large label="走行距離" value={distance} />
+                <Metric large label="走行時間" value={duration} />
+                <Metric width="33%" label="現在速度" value={speed} />
+                <Metric width="33%" label="平均速度" value={average} />
+                <Metric
+                  width="33%"
+                  label="移動平均速度"
+                  value={formatSpeed((summary && movingAverageSpeedMps(summary)) ?? empty)}
+                />
+                <Metric
+                  width="33%"
+                  label="高度（GPS）"
+                  value={formatMeters(session ? (fix?.altitudeM ?? null) : 0)}
+                />
+                <Metric
+                  width="33%"
+                  label="水平精度"
+                  value={formatMeters(session ? (fix?.horizontalAccuracyM ?? null) : 0)}
+                />
+                <Metric width="33%" label="保存した点" value={`${session?.lastSeq ?? 0}`} />
+              </Grid>
+              {state === 'idle' && settings && <Note>{describe(settings)}</Note>}
+              {last && <LastRecording detail={last} />}
+            </>
+          )}
+        </ScrollView>
+      </View>
+      {expanded && (
+        <View style={[styles.figures, bar]}>
+          <Metric width="33%" label="走行時間" value={duration} />
+          <Metric width="33%" label="走行距離" value={distance} />
+          <Metric
+            width="33%"
+            label="現在速度（平均）"
+            value={`${speed}（${average.replace(' km/h', '')}）`}
           />
+        </View>
+      )}
+      <View style={[styles.bar, bar]}>
+        {!expanded && (
+          <View style={styles.state}>
+            <StateIcon state={state} />
+            <Text
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={[styles.stateText, { color: colors.text }]}
+            >
+              {labels[state]}
+            </Text>
+          </View>
         )}
-      </ScrollView>
-      <View
-        style={[
-          styles.bar,
-          { backgroundColor: state === 'recording' ? colors.recording : colors.surface },
-        ]}
-      >
-        <Text style={{ color: colors.text }}>{labels[state]}</Text>
-        {state === 'idle' && button('記録を開始', () => void start())}
-        {state === 'recording' && button('一時停止', () => void r.pause())}
-        {(state === 'paused' || state === 'interrupted') && button('再開', () => void r.resume())}
-        {session && button('終了', () => void finish(), false)}
+        {health && <GpsIcon health={health} />}
+        {buttons}
       </View>
     </SafeAreaView>
   );
 }
 
-/** 裏での記録が途切れていないかを、その場で確かめられる値を出す。 */
-function LastRecording({
-  detail,
-  metric,
-  share,
-}: {
-  detail: RecordingDetail;
-  metric: (label: string, value: string) => React.ReactElement;
-  share: React.ReactElement;
-}) {
-  const colors = useColors();
-  const { points, track, startedUtcMs } = detail;
+const wide = (button: React.ReactElement) => <View style={styles.fill}>{button}</View>;
+
+/** 裏での記録が途切れていないかを、その場で確かめるための値。実機での確認が済んだら外す。 */
+function LastRecording({ detail: { points } }: { detail: RecordingDetail }) {
   const longest = points.reduce(
     (max, p, i) => (i === 0 ? max : Math.max(max, p.elapsedMs - points[i - 1].elapsedMs)),
     0,
   );
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
-      <Text style={{ color: colors.text }}>直前の記録 {formatDateTime(startedUtcMs)}</Text>
-      <View style={styles.grid}>
-        {metric('走行距離', formatDistance(track.distanceM))}
-        {metric('走行時間', formatDuration(track.activeMs))}
-        {metric('保存した点', `${points.length} 件`)}
-        {metric('点の間隔の最大', `${(longest / 1000).toFixed(0)} 秒`)}
-      </View>
-      {share}
+    <View style={styles.row}>
+      <Note>{`直前の記録：${points.length} 件　`}</Note>
+      <Note>{`点の間隔の最大：${(longest / 1000).toFixed(0)} 秒`}</Note>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  content: { padding: 16, gap: 12, flexGrow: 1 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
-  metric: { width: '50%', paddingRight: 8 },
-  large: { fontSize: 36, fontWeight: 'bold', fontVariant: ['tabular-nums'] },
-  value: { fontSize: 20, fontVariant: ['tabular-nums'] },
+  fill: { flex: 1 },
+  row: { flexDirection: 'row' },
+  // ScrollView は flexGrow: 1 を持つため、中身の高さに合わせるには 0 にする。
+  below: { flexGrow: 0, flexShrink: 1, maxHeight: '70%' },
+  side: { width: '50%', flexGrow: 0 },
+  content: { paddingHorizontal: 16, paddingVertical: 10, gap: 10 },
+  expand: { position: 'absolute', right: 8, top: 8 },
+  locate: { position: 'absolute', right: 8, bottom: 8 },
   card: { borderRadius: 12, padding: 12, gap: 12 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-  button: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  figures: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 6 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  state: { width: 64, alignItems: 'center', gap: 2 },
+  stateText: { fontSize: 12 },
 });

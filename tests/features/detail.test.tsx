@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ticksOf } from '../../src/features/detail/chartScale';
 import { DetailScreen } from '../../src/features/detail/DetailScreen';
+import { mapLines, routeRegion } from '../../src/features/route/mapLayout';
 import { endMarksOverlap, fitRoute, pathOf } from '../../src/features/route/sketchLayout';
 import { addRecording, Workspace } from '../data/support';
 import { cruise, point } from '../helpers';
@@ -68,6 +69,40 @@ test('色分けと15分ごとの表示を切り替え、選択を保存する (A
       show_time_marks: 'false',
     }),
   );
+});
+
+test('同意した後は Apple の地図に、始点・終点と15分ごとの印を出す', async () => {
+  await addRecording(app.services.db, 'a', { seconds: 1000 });
+  await show();
+  expect(screen.queryByTestId('map')).toBeNull();
+  await fireEvent.press(await screen.findByText('地図を表示'));
+  const map = await screen.findByTestId('map');
+  expect(map.props.showsUserLocation).toBe(false);
+  expect(screen.getAllByTestId('marker')).toHaveLength(3);
+  expect(screen.getAllByText('15分')).toHaveLength(2);
+  expect(screen.getAllByTestId('line')[0].props.strokeColor).toBe('#ff6d00');
+  await press('速度による色分け');
+  await waitFor(() =>
+    expect(screen.getAllByTestId('line')[0].props.strokeColor).not.toBe('#ff6d00'),
+  );
+});
+
+test('地図の線は切れ目なく分け、範囲はルート全体を含む', () => {
+  const points = Array.from({ length: 251 }, (_, i) => point(i, i, i * 10));
+  const stretch = { band: null, points };
+  const lines = mapLines([stretch], [], false);
+  expect(lines.map((l) => l.coordinates.length)).toEqual([100, 100, 53]);
+  expect(lines[1].coordinates[0]).toEqual(lines[0].coordinates.at(-1));
+  // 点が増えても、できあがった線は変わらない。
+  const more = [...points, point(251, 251, 2510)];
+  expect(mapLines([{ band: null, points: more }], [], false).slice(0, 2)).toEqual(lines.slice(0, 2));
+  // 3m より近い点は省くが、最後の点は残す。
+  const near = [0, 1, 2, 2.5].map((m, i) => point(i, i, m));
+  expect(mapLines([{ band: null, points: near }], [], false)[0].coordinates).toHaveLength(2);
+  const r = routeRegion([stretch]);
+  expect(r.latitude - r.latitudeDelta / 2).toBeLessThan(points[0].lat);
+  expect(r.latitude + r.latitudeDelta / 2).toBeGreaterThan(points[250].lat);
+  expect(routeRegion([{ band: null, points: [points[0]] }]).latitudeDelta).toBeCloseTo(0.0028);
 });
 
 test('区間をつまみと矢印で選んで削除し、取り消す (AT-016, AT-017)', async () => {
@@ -147,21 +182,31 @@ test('2点だけの記録でも、区間を選べる', async () => {
   expect(screen.getByText(/終点 00:00:02/)).toBeTruthy();
 });
 
-test('2本の指で図を拡大し、線の太さは変えない', async () => {
+test('2本の指で図を拡大し、1本の指で動かす', async () => {
   await addRecording(app.services.db, 'a');
   await show();
   await layOut('走行ルートの図');
   const map = screen.getByLabelText('走行ルートの図');
-  const touches = (a: number, b: number) => ({
-    nativeEvent: { touches: [a, b].map((locationX) => ({ locationX, locationY: 100 })) },
-  });
-  const group = () =>
-    JSON.stringify(screen.toJSON()).match(/"matrix":\[([\d.]+)/)?.[1] ?? '';
-  await act(async () => {
-    await fireEvent(map, 'responderGrant', touches(100, 200));
-    await fireEvent(map, 'responderMove', touches(50, 250));
-  });
-  expect(Number(group())).toBeCloseTo(2);
+  const touch = (type: string, ...xs: number[]) =>
+    fireEvent(map, type, {
+      nativeEvent: { touches: xs.map((locationX) => ({ locationX, locationY: 100 })) },
+    });
+  // 拡大率と、横・縦のずれ。図の大きさは 300×200。
+  const transform = () => {
+    const matrix = JSON.stringify(screen.toJSON()).match(/"matrix":\[([^\]]+)\]/)![1];
+    const [scale, , , , x, y] = matrix.split(',').map(Number);
+    return [scale, x, y].map((v) => Math.round(v * 100) / 100);
+  };
+  await touch('responderGrant', 140);
+  await touch('responderMove', 140, 160);
+  await touch('responderMove', 120, 180);
+  // 中央（150, 100）を動かさずに3倍になる。
+  expect(transform()).toEqual([3, -300, -200]);
+  expect(map.props.accessibilityValue).toEqual({ text: '3.0倍' });
+  await touch('responderRelease');
+  await touch('responderGrant', 200);
+  await touch('responderMove', 100);
+  expect(transform()).toEqual([3, -400, -200]);
 });
 
 test('図の位置と、目盛り', () => {
