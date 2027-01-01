@@ -257,6 +257,7 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   toolbar: { flexDirection: 'row', justifyContent: 'space-evenly', padding: 6 },
   route: { flex: 5 },
-  values: { flex: 6 },
+  // ScrollView は flexGrow: 1 を持ち、flex だけでは上書きできない。
+  values: { flexGrow: 6, flexShrink: 1, flexBasis: 0 },
   content: { padding: 16, gap: 16 },
 });
