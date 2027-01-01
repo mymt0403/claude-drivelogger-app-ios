@@ -106,6 +106,13 @@ expo-location を推奨しない理由（SDK 58 のソースで確認）：
 
 EAS Build は使わない。シミュレーターでは、画面を消した時の記録や電池は確かめられない。
 
+## D-12 間接的に使う部品の版を明記する（2027-01-01 承認）
+
+- macOS での初回のビルドは、react-native-worklets 0.15.0 が求める設定（`WORKLETS_STABLE_API_TARGET`）を Expo SDK 58 の部品が持たず、失敗した。
+- 原因は、expo-router が間接的に使う3つの部品に、Expo の指定より新しい版が入っていたこと。`package.json` になかったため、`expo install --check` では見つからなかった。
+- react-native-worklets 0.13.3、react-native-reanimated 4.7.1、react-native-gesture-handler 3.3 系（すべて MIT）を `package.json` に明記した。アプリのコードから直接は使わない。
+- 足りない設定だけを加える案は、Expo が想定しない組み合わせが残るため採らない。
+
 ## 参照した一次情報
 
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)
