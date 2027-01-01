@@ -119,6 +119,8 @@ test('初回だけ注意を示し、車を中心に10倍で進む', async () => 
   await play();
   expect(cameras[0]).toMatchObject({ lat: 0, zoom: 17, tiltDegrees: 45 });
   expect(screen.getByTestId('car-sedan-0')).toBeTruthy();
+  expect(values()).toBe('再生中の値 走行距離 0.00 km、走行時間 00:00:00、移動速度 36.0 km/h');
+  expect(screen.getByText(/^0\.00 km\s00:00:00\s36\.0 km\/h$/)).toBeTruthy();
   expect(activateKeepAwakeAsync).toHaveBeenCalledTimes(1);
   await run(1000);
   // 10 m/s の走行を、1秒で100 m 進める。
@@ -288,6 +290,15 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await render(app.wrap(<DetailScreen id="a" onClose={() => {}} onOpen={() => {}} />));
   const map = await screen.findByTestId('map');
   expect(map.props.pitchEnabled).toBe(false);
+  // 端末の向きが変わったら、範囲を合わせ直す。
+  const layout = (width: number, height: number) =>
+    fireEvent(screen.getByTestId('map-area'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+  await layout(400, 300);
+  expect(mapCommands.animateToRegion).not.toHaveBeenCalled();
+  await layout(430, 200);
+  await layout(430, 200);
+  expect(mapCommands.animateToRegion).toHaveBeenCalledTimes(1);
+  mapCommands.animateToRegion.mockClear();
   const marks = screen.getAllByTestId('marker').filter((m) => m.props.onPress);
   expect(marks).toHaveLength(2);
   await waitFor(() => expect(screen.getByLabelText('走行を再生')).toBeEnabled());
@@ -305,6 +316,10 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await touch('responderRelease');
   await waitFor(() => expect(values()).toContain('走行時間 00:15:00'));
 
+  await press('再生を一時停止');
+  const { altitude } = mapCommands.setCamera.mock.lastCall![0];
+  await layout(400, 400);
+  expect(mapCommands.setCamera.mock.lastCall![0].altitude).toBeCloseTo(altitude * 2);
   expect(mapCommands.animateToRegion).not.toHaveBeenCalled();
   await press('再生を閉じる');
   expect(mapCommands.setCamera).toHaveBeenLastCalledWith({ pitch: 0 });

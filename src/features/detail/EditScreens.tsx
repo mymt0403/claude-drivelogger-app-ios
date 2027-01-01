@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { choose, confirm } from '../../common/dialogs';
 import { useColors } from '../../common/theme';
 import { Button, Note } from '../../common/ui';
+import { useLandscape } from '../../common/useLandscape';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatClock, formatDuration } from '../../domain/format';
 import { clamp } from '../../domain/models';
@@ -40,6 +41,7 @@ function Frame({
   children: ReactNode;
 }) {
   const colors = useColors();
+  const landscape = useLandscape();
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
@@ -48,10 +50,12 @@ function Frame({
           {title}
         </Text>
       </View>
-      <View style={styles.page}>
-        <RouteMap stretches={detail.stretches} highlight={highlight} />
+      <View style={[styles.page, landscape && styles.sides]}>
+        <View style={styles.page}>
+          <RouteMap stretches={detail.stretches} highlight={highlight} />
+        </View>
+        <View style={[styles.panel, landscape && styles.page]}>{children}</View>
       </View>
-      <View style={styles.panel}>{children}</View>
     </SafeAreaView>
   );
 }
@@ -188,6 +192,7 @@ export function SplitPick({ detail, onDone, onCancel }: Props<number>) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  sides: { flexDirection: 'row' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8 },
   title: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
   panel: { padding: 16, gap: 8 },

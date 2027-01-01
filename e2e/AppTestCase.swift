@@ -62,8 +62,9 @@ class AppTestCase: XCTestCase {
   func tap(_ label: String) {
     let target = need(button(label), label)
     for _ in 0..<8 where !target.isHittable {
-      let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-      let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+      // 横向きでは、右半分が下の欄になる。
+      let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.85))
+      let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.65))
       bottom.press(forDuration: 0.05, thenDragTo: middle)
     }
     target.tap()

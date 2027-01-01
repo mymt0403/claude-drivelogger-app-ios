@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirm } from '../../common/dialogs';
@@ -7,6 +7,7 @@ import { locationNotice } from '../../common/notices';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
 import { Button, Grid, Metric, Note } from '../../common/ui';
+import { useLandscape } from '../../common/useLandscape';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatDistance, formatDuration, formatMeters, formatSpeed } from '../../domain/format';
 import { healthOf, healthText, needsAction } from '../../domain/recorderHealth';
@@ -37,12 +38,11 @@ interface Props {
 export function RecordingScreen({ expanded, onExpand }: Props) {
   const services = useServices();
   const colors = useColors();
-  const { width, height } = useWindowDimensions();
   const { settings } = useSettings(services.db);
   const r = useRecorder(services);
   const { state, status, session, summary, last } = r.view;
   const health = state === 'recording' && status && session ? healthOf(status, session) : null;
-  const landscape = width > height;
+  const landscape = useLandscape();
   const split = landscape && !expanded;
 
   const stretches = useMemo<RouteStretch[]>(

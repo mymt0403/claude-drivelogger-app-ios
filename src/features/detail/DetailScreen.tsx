@@ -8,6 +8,7 @@ import { useServices, useSettings } from '../../common/ServicesContext';
 import { exportRecordings } from '../../common/sharing';
 import { useColors } from '../../common/theme';
 import { Button, Center, Grid, Metric, Note, useNotice } from '../../common/ui';
+import { useLandscape } from '../../common/useLandscape';
 import type { RecordingRow } from '../../data/appDatabase';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatDateTime, formatDistance, formatDuration, formatSpeed } from '../../domain/format';
@@ -33,6 +34,7 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
   const colors = useColors();
   const { settings, save } = useSettings(db);
   const [notice, notify] = useNotice();
+  const landscape = useLandscape();
   /** undefined は読み込み中、null は記録がない。 */
   const [detail, setDetail] = useState<RecordingDetail | null | undefined>();
   const [failed, setFailed] = useState(false);
@@ -181,68 +183,71 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
           onPress={() => scroll.current?.scrollTo({ y: chartTop.current })}
         />
       </View>
-      <View style={styles.route}>
-        <RouteMap
-          stretches={stretches}
-          marks={showMarks ? marks : undefined}
-          speedColors={speedColors}
-          // 編集の画面を開いている間は、裏で再生を続けない。
-          playback={editing ? undefined : track}
-        />
-        {notice}
-      </View>
-      <ScrollView ref={scroll} style={styles.values} contentContainerStyle={styles.content}>
-        {speedColors && <SpeedLegend showUnknown={stretches.some((x) => x.band == null)} />}
-        <Grid>
-          <Metric large label="走行距離" value={formatDistance(track.distanceM)} />
-          <Metric large label="走行時間" value={formatDuration(track.activeMs)} />
-          <Metric width="33%" label="平均速度" value={formatSpeed(averageSpeedMps(track))} />
-          <Metric width="33%" label="移動平均速度" value={formatSpeed(movingAverageSpeedMps(track))} />
-          {altitudes.length > 0 && (
-            <Metric
-              width="33%"
-              label="高度（GPS）"
-              value={`${Math.round(range[0])}〜${Math.round(range[1])} m`}
-            />
-          )}
-        </Grid>
-        <Grid>
-          {places.map(([label, value]) => (
-            <Metric key={label} wrap label={label} value={value} />
-          ))}
-        </Grid>
-        {altitudes.length > 0 && r.altitude_datum === 'ellipsoid' && (
-          <Note>
-            高度は補正していないGPSの値です。海抜より数十m高く表示される場合があります。
-          </Note>
-        )}
-        <View
-          onLayout={(e) => {
-            chartTop.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <TrackChart track={track} />
+      <View style={[styles.page, landscape && styles.row]}>
+        <View style={landscape ? styles.page : styles.route}>
+          <RouteMap
+            stretches={stretches}
+            marks={showMarks ? marks : undefined}
+            speedColors={speedColors}
+            // 編集の画面を開いている間は、裏で再生を続けない。
+            playback={editing ? undefined : track}
+          />
+          {notice}
         </View>
-        <Button
-          label="不要な区間を削除"
-          disabled={!track.segments.some((x) => x.length > 1)}
-          onPress={() => setEditing('exclude')}
-        />
-        {detail.canUndo && <Button label="直前の編集を取り消す" onPress={() => void undo()} />}
-        {/* 2件とも、線になる長さが要る。 */}
-        <Button
-          label="記録を分割"
-          disabled={points.length < 3}
-          onPress={() => setEditing('split')}
-        />
-        {detail.split && (
-          <Button label="分割を元に戻す" onPress={() => void join(detail.split!)} />
-        )}
-        <Button label="この記録を削除" onPress={() => void remove()} />
-      </ScrollView>
+        <ScrollView ref={scroll} style={landscape ? styles.half : styles.values} contentContainerStyle={styles.content}>
+          {speedColors && <SpeedLegend showUnknown={stretches.some((x) => x.band == null)} />}
+          <Grid>
+            <Metric large label="走行距離" value={formatDistance(track.distanceM)} />
+            <Metric large label="走行時間" value={formatDuration(track.activeMs)} />
+            <Metric width="33%" label="平均速度" value={formatSpeed(averageSpeedMps(track))} />
+            <Metric width="33%" label="移動平均速度" value={formatSpeed(movingAverageSpeedMps(track))} />
+            {altitudes.length > 0 && (
+              <Metric
+                width="33%"
+                label="高度（GPS）"
+                value={`${Math.round(range[0])}〜${Math.round(range[1])} m`}
+              />
+            )}
+          </Grid>
+          <Grid>
+            {places.map(([label, value]) => (
+              <Metric key={label} wrap label={label} value={value} />
+            ))}
+          </Grid>
+          {altitudes.length > 0 && r.altitude_datum === 'ellipsoid' && (
+            <Note>
+              高度は補正していないGPSの値です。海抜より数十m高く表示される場合があります。
+            </Note>
+          )}
+          <View
+            onLayout={(e) => {
+              chartTop.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <TrackChart track={track} />
+          </View>
+          <Button
+            label="不要な区間を削除"
+            disabled={!track.segments.some((x) => x.length > 1)}
+            onPress={() => setEditing('exclude')}
+          />
+          {detail.canUndo && <Button label="直前の編集を取り消す" onPress={() => void undo()} />}
+          {/* 2件とも、線になる長さが要る。 */}
+          <Button
+            label="記録を分割"
+            disabled={points.length < 3}
+            onPress={() => setEditing('split')}
+          />
+          {detail.split && (
+            <Button label="分割を元に戻す" onPress={() => void join(detail.split!)} />
+          )}
+          <Button label="この記録を削除" onPress={() => void remove()} />
+        </ScrollView>
+      </View>
       <Modal
         visible={editing != null}
         animationType="slide"
+        supportedOrientations={['portrait', 'landscape']}
         onRequestClose={() => setEditing(null)}
       >
         {editing === 'exclude' && (
@@ -258,9 +263,11 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  row: { flexDirection: 'row' },
   toolbar: { flexDirection: 'row', justifyContent: 'space-evenly', padding: 6 },
   route: { flex: 5 },
   // ScrollView は flexGrow: 1 を持ち、flex だけでは上書きできない。
   values: { flexGrow: 6, flexShrink: 1, flexBasis: 0 },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   content: { padding: 16, gap: 16 },
 });

@@ -260,11 +260,10 @@ export function RoutePlayer({ ref, track, onCamera, onActive, onTap }: Props) {
           accessibilityLabel={`再生中の値 走行距離 ${shown.distance}、走行時間 ${shown.time}、移動速度 ${shown.speed}`}
           style={[styles.statusBody, { backgroundColor: colors.surface }]}
         >
-          {[shown.distance, shown.time, shown.speed].map((value, i) => (
-            <Text key={i} maxFontSizeMultiplier={1.3} style={[styles.value, { color: colors.text }]}>
-              {value}
-            </Text>
-          ))}
+          {/* 1つの文字列にして、値ごとに描き変わる時がずれないようにする。 */}
+          <Text maxFontSizeMultiplier={1.3} style={[styles.value, { color: colors.text }]}>
+            {`${shown.distance}\u2003${shown.time}\u2003${shown.speed}`}
+          </Text>
         </View>
       </View>
       <View style={[styles.controls, { backgroundColor: colors.surface }]}>
@@ -425,8 +424,6 @@ const styles = StyleSheet.create({
   // 地図の下端にある Apple のロゴを隠さないよう、その上に置く。
   status: { position: 'absolute', left: 8, right: 8, bottom: 32, alignItems: 'center' },
   statusBody: {
-    flexDirection: 'row',
-    gap: 14,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 5,

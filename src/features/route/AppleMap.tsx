@@ -66,7 +66,8 @@ export function AppleMap({
     return last ? regionAround({ latitude: last.lat, longitude: last.lon }) : japan;
   });
   const player = useRef<RoutePlayerHandle>(null);
-  const height = useRef(0);
+  const size = useRef({ width: 0, height: 0 });
+  const camera = useRef<PlayerCamera | null>(null);
   const [playing, setPlaying] = useState(false);
   const fitted = useRef<typeof stretches | null>(stretches);
   useEffect(() => {
@@ -81,13 +82,24 @@ export function AppleMap({
     map.current?.setCamera({ pitch: 0 });
     map.current?.animateToRegion(routeRegion(stretches), 0);
   }, [live, playing, stretches]);
-  const showCamera = ({ lat, lon, zoom, tiltDegrees }: PlayerCamera) =>
+  const showCamera = (next: PlayerCamera) => {
+    camera.current = next;
+    const { lat, lon, zoom, tiltDegrees } = next;
     map.current?.setCamera({
       center: { latitude: lat, longitude: lon },
       pitch: tiltDegrees,
       heading: 0,
-      altitude: cameraAltitude(zoom, lat, tiltDegrees, height.current),
+      altitude: cameraAltitude(zoom, lat, tiltDegrees, size.current.height),
     });
+  };
+  /** 端末の向きなどで大きさが変わったら、見えている範囲を合わせ直す。 */
+  const resize = ({ width, height }: { width: number; height: number }) => {
+    const before = size.current;
+    size.current = { width, height };
+    if (live || before.height === 0 || (before.width === width && before.height === height)) return;
+    if (!playing) map.current?.animateToRegion(routeRegion(stretches), 0);
+    else if (camera.current) showCamera(camera.current);
+  };
   /** 再生中は地図が操作を受け取らないため、押した位置の吹き出しを探す。 */
   const tapMark = async (x: number, y: number) => {
     try {
@@ -148,10 +160,9 @@ export function AppleMap({
 
   return (
     <View
+      testID="map-area"
       style={styles.fill}
-      onLayout={(e) => {
-        height.current = e.nativeEvent.layout.height;
-      }}
+      onLayout={(e) => resize(e.nativeEvent.layout)}
       onTouchStart={live ? () => setFollowing(false) : undefined}
     >
       <MapView

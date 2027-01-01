@@ -113,6 +113,8 @@ final class EditingTests: AppTestCase {
     tapAlert("再生する")
     need(button("再生を一時停止"), "再生を一時停止")
     shot("play-start")
+    pause(1)
+    shot("play-running")
     tap("再生を一時停止")
     pause(4)
     shot("play-paused")
@@ -132,10 +134,8 @@ final class EditingTests: AppTestCase {
     shot("play-closed")
 
     // 15分の吹き出しを押すと、その時点から始まる。
-    need(
-      app.descendants(matching: .any).matching(NSPredicate(format: "label == '15分'")).firstMatch,
-      "15分の吹き出し"
-    ).tap()
+    // 地図の印は部品として見つからないため、iPhone 17 の画像で確かめた位置を押す。
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.678, dy: 0.399)).tap()
     tap("再生を一時停止")
     XCTAssertGreaterThanOrEqual(number("再生中の値 走行距離"), 1, "途中から始まらない")
     pause(3)
@@ -158,6 +158,10 @@ final class EditingTests: AppTestCase {
     tap("再生を一時停止")
     pause(3)
     shot("play-landscape")
+    tap("不要な区間を削除")
+    needText("紫色の部分を削除します")
+    pause(3)
+    shot("exclude-landscape")
   }
 
   private func openDetail() {
