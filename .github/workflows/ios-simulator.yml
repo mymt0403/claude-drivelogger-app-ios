@@ -1,8 +1,11 @@
 # Swift のコンパイルと、シミュレーターでの起動を確かめる。署名も Apple の登録も要らない。
-# macOS の実行枠を使うため、手動で始めた時だけ動かす。
+# main への push で始まる。文書だけの変更では動かさない。手動でも始められる。
 name: iOS シミュレーター
 
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 permissions:
@@ -93,3 +96,33 @@ jobs:
           name: ios-simulator
           path: out
           retention-days: 7
+
+  # 成果物を見るにはログインが要るため、画像とアプリのログを ci-results ブランチに置く。
+  # 書き込みの権限は、アプリの部品を動かさないこのジョブだけに与える。
+  publish:
+    needs: simulator
+    if: ${{ !cancelled() && needs.simulator.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-simulator
+          path: out
+      - name: 結果のブランチを最新の1件に置き換える
+        env:
+          TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.simulator.result }}
+        run: |
+          mkdir site
+          find out -maxdepth 1 \( -name '*.png' -o -name app.log -o -name errors.txt \) -exec cp {} site/ \;
+          cd site
+          echo "$GITHUB_SHA $RESULT $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > result.txt
+          git init -q -b ci-results
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "シミュレーターの結果 ${GITHUB_SHA:0:7}"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-results

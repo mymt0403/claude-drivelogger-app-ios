@@ -119,6 +119,12 @@ EAS Build は使わない。シミュレーターでは、画面を消した時�
 - `src/app` を `src/common` に改めた。**`src/app` という名前のフォルダは作らない。**
 - まとめ（`expo export`）はこの状態でも成功する。`tool/check_bundle.js` で、すべての画面が入っていることを Linux の段階で確かめる。
 
+## D-14 ビルドの開始と結果の確認を自動にする（2027-01-01、利用者の要望）
+
+- main への push でビルドを始める。公開リポジトリのため費用はかからない。
+- 画面の画像、アプリのログ、エラーは `ci-results` ブランチに置き、ログインせずに読めるようにする。**公開されるため、画像に写すデータは架空のものだけにする。**
+- このブランチは結果専用とし、毎回最新の1件に置き換える（このブランチだけ強制 push を使う）。
+
 ## 参照した一次情報
 
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)
