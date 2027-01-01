@@ -15,17 +15,21 @@ final class EditingTests: AppTestCase {
     tap("速度による色分け")
     let route = need(element(startingWith: "走行ルートの図"), "走行ルートの図")
     route.pinch(withScale: 1.5, velocity: 1)
+    // 指の動きは指定した倍率のとおりにならないため、実際の拡大率から動かす量を決める。
+    let value = route.value as? String ?? ""
+    print("拡大率: \(value)")
+    guard let scale = Double(value.dropLast()), scale > 1 else { return stop("拡大できない（\(value)）") }
+    // 中央から右へ約90ポイントの所にある縦の線を、1本の指で中央まで引き寄せる。
+    var rest = 90 * CGFloat(scale)
+    while rest > 1 {
+      let step = min(rest, route.frame.width * 0.6)
+      let from = route.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+      from.press(
+        forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: -step, dy: 0)),
+        withVelocity: .slow, thenHoldForDuration: 0.1)
+      rest -= step
+    }
     pause(1)
-    print("拡大率: \(String(describing: route.value))")
-    shot("zoom-small")
-    route.pinch(withScale: 2, velocity: 1)
-    print("拡大率: \(String(describing: route.value))")
-    // この記録は図の中央に線がないため、1本の指で右側の線を引き寄せる。
-    route.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(
-      forDuration: 0.05,
-      thenDragTo: route.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)))
-    pause(1)
-    print("拡大率: \(String(describing: route.value))")
     shot("zoom")
   }
 

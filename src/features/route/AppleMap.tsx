@@ -50,6 +50,7 @@ export function AppleMap({
   /** 利用者が地図に触れるまで、現在地を追いかける。 */
   const [following, setFollowing] = useState(true);
   const current = useRef<LatLng | null>(null);
+  const ready = useRef(false);
   const zoomed = useRef(false);
 
   // 記録中は線が毎秒変わるため、最初の範囲だけを決めて、後は現在地を追う。
@@ -73,9 +74,11 @@ export function AppleMap({
   };
   /** 初めての時だけ拡大し、その後は利用者が選んだ拡大率を保つ。 */
   const center = () => {
-    if (!current.current) return;
+    // 準備ができる前に動かすと、後から最初の範囲に戻される。
+    if (!current.current || !ready.current) return;
     if (zoomed.current) map.current?.animateCamera({ center: current.current });
-    else map.current?.animateToRegion(regionAround(current.current));
+    // 動きを付けると、終わる前に次の現在地が届き、拡大が途中で止まる。
+    else map.current?.animateToRegion(regionAround(current.current), 0);
     zoomed.current = true;
   };
   const follow = () => {
@@ -114,6 +117,10 @@ export function AppleMap({
         accessibilityLabel="地図"
         style={styles.fill}
         initialRegion={initial}
+        onMapReady={() => {
+          ready.current = true;
+          if (live && following) center();
+        }}
         showsUserLocation={showsCurrent && foreground}
         onUserLocationChange={(e) => e.nativeEvent.coordinate && locate(e.nativeEvent.coordinate)}
         rotateEnabled={false}

@@ -168,7 +168,15 @@ test('現在地を追い、地図に触れたら止め、ボタンで戻す', as
       nativeEvent: { coordinate: { latitude, longitude: 139, accuracy } },
     });
   await move(0, -1);
+  await move(34);
+  // 地図の準備ができるまでは動かさない。
   expect(mapCommands.animateToRegion).not.toHaveBeenCalled();
+  await fireEvent(map, 'mapReady');
+  // 次の現在地に打ち消されないよう、動きを付けずに拡大する。
+  expect(mapCommands.animateToRegion).toHaveBeenCalledWith(
+    expect.objectContaining({ latitude: 34, latitudeDelta: 0.01 }),
+    0,
+  );
   await move(35);
   expect(mapCommands.animateToRegion).toHaveBeenCalledTimes(1);
   await move(35.1);
@@ -177,7 +185,7 @@ test('現在地を追い、地図に触れたら止め、ボタンで戻す', as
   });
   await fireEvent(map, 'touchStart');
   await move(35.2);
-  expect(mapCommands.animateCamera).toHaveBeenCalledTimes(1);
+  expect(mapCommands.animateCamera).toHaveBeenCalledTimes(2);
   await press('現在地を追う');
   expect(mapCommands.animateCamera).toHaveBeenLastCalledWith({
     center: { latitude: 35.2, longitude: 139 },
