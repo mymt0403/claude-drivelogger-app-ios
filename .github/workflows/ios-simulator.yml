@@ -78,15 +78,29 @@ jobs:
             '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17")] | last | .udid')
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$app"
-          pid=$(xcrun simctl launch "$device" "$id" | awk '{print $NF}')
+          # 外から画面を開く時の「Open in …?」の確認を、あらかじめ許可しておく。
+          xcrun simctl spawn "$device" defaults write com.apple.launchservices.schemeapproval \
+            'com.apple.CoreSimulator.CoreSimulatorBridge-->drivelogger' "$id"
+          shot() { xcrun simctl io "$device" screenshot "out/$1.png"; }
+          open_page() { xcrun simctl openurl "$device" "drivelogger:///$1"; sleep 6; }
+
+          # 記録がない、初めての起動。
+          xcrun simctl launch "$device" "$id"
           sleep 20
-          xcrun simctl io "$device" screenshot out/launch.png
-          for page in history settings; do
-            xcrun simctl openurl "$device" "drivelogger:///$page"
-            sleep 5
-            xcrun simctl io "$device" screenshot "out/$page.png"
-          done
-          xcrun simctl spawn "$device" log show --last 2m --style compact \
+          shot launch
+          # 架空の記録に入れ替える。集計を消し、地名と距離をアプリに求めさせる。
+          xcrun simctl terminate "$device" "$id"
+          data="$(xcrun simctl get_app_container "$device" "$id" data)/Library/Application Support/drivelogger"
+          rm -f "$data"/app.db*
+          cp tests/fixtures/reference.dlbackup "$data/app.db"
+          sqlite3 "$data/app.db" 'DELETE FROM summaries'
+          pid=$(xcrun simctl launch "$device" "$id" | awk '{print $NF}')
+          sleep 10
+          open_page history; shot history
+          open_page settings; shot settings
+          open_page recording/ref-a; shot detail
+          xcrun simctl ui "$device" appearance dark; sleep 2; shot detail-dark
+          xcrun simctl spawn "$device" log show --last 3m --style compact \
             --predicate "processID == $pid" > out/app.log || true
           # シミュレーターのアプリは Mac のプロセスとして動くため、終了していれば見つからない。
           ps -p "$pid" > /dev/null || { echo '起動後に終了した'; exit 1; }
