@@ -57,7 +57,10 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > out/xcodebuild.log 2>&1 || {
-              grep -E '(error:|BUILD FAILED)' out/xcodebuild.log | sort -u | head -60
+              # ログインしなくても原因を読めるよう、注釈にも出す。改行は %0A で表す。
+              grep -E '(error:|BUILD FAILED|^The following build commands failed)' -A 3 out/xcodebuild.log \
+                | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -60 | tee out/errors.txt
+              echo "::error title=xcodebuild::$(head -c 3500 out/errors.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
               exit 1
             }
       - name: 起動して画面を撮る
