@@ -92,7 +92,10 @@ final class EditingTests: AppTestCase {
     openDetail()
     tap("地図を表示")
     tapAlert("地図を表示する")
-    XCTAssertTrue(button("地図を表示").waitForNonExistence(timeout: 10), "地図に切り替わらない")
+    // 10秒で切り替わらなかったことがある。かかった時間を残し、遅いだけなのかを見分ける。
+    let start = Date()
+    if !button("地図を表示").waitForNonExistence(timeout: 30) { stop("地図に切り替わらない") }
+    print(String(format: "地図への切り替え: %.1f秒", Date().timeIntervalSince(start)))
     // 地図の画像は、通信で読み込まれる。
     pause(8)
     shot("map-detail")
@@ -137,7 +140,8 @@ final class EditingTests: AppTestCase {
     // 地図の印は部品として見つからないため、iPhone 17 の画像で確かめた位置を押す。
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.678, dy: 0.399)).tap()
     tap("再生を一時停止")
-    XCTAssertGreaterThanOrEqual(number("再生中の値 走行距離"), 1, "途中から始まらない")
+    // 15分の地点は13.3 km。始点から始まった場合は、ここまでに届かない。
+    XCTAssertGreaterThanOrEqual(number("再生中の値 走行距離"), 13, "15分の地点から始まらない")
     pause(3)
     shot("play-bubble")
   }

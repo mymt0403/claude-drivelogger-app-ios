@@ -133,7 +133,7 @@ jobs:
             cp tests/fixtures/reference.dlbackup "$data/app.db"
             e2e test-without-building -only-testing:E2E/EditingTests || failed=1
           fi
-          grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED|^拡大率: " out/e2e.log \
+          grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED|^拡大率: |^地図への切り替え: " out/e2e.log \
             | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -60 | tee out/e2e.txt || true
           if [ $failed = 1 ]; then
             echo "::error title=操作のテスト::$(grep -v ' passed ' out/e2e.txt | head -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
