@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { choose, confirm } from '../../app/dialogs';
-import { useLive, useServices, useSettings } from '../../app/ServicesContext';
-import { exportBackup, restoreBackup } from '../../app/sharing';
-import { useColors } from '../../app/theme';
-import { Note, Segmented, useNotice } from '../../app/ui';
+import { choose, confirm } from '../../common/dialogs';
+import { useLive, useServices, useSettings } from '../../common/ServicesContext';
+import { exportBackup, restoreBackup } from '../../common/sharing';
+import { useColors } from '../../common/theme';
+import { Note, Segmented, useNotice } from '../../common/ui';
 import { formatBytes } from '../../domain/format';
 import { meterChoices, secondChoices } from '../../domain/recordingSettings';
 import type { AccuracyMode, IntervalMode } from '../../domain/recordingSettings';

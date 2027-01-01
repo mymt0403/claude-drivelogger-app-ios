@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { choose, confirm } from '../../app/dialogs';
-import { useColors } from '../../app/theme';
-import { Button, Note } from '../../app/ui';
+import { choose, confirm } from '../../common/dialogs';
+import { useColors } from '../../common/theme';
+import { Button, Note } from '../../common/ui';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatClock, formatDuration } from '../../domain/format';
 import { clamp } from '../../domain/models';

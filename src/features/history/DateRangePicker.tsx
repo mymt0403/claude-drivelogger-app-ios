@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useColors } from '../../app/theme';
-import { Button, Note } from '../../app/ui';
+import { useColors } from '../../common/theme';
+import { Button, Note } from '../../common/ui';
 import { formatDate } from '../../domain/format';
 import { pickDay, weeksOf } from './calendar';
 import type { DateRange } from './calendar';

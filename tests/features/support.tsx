@@ -2,8 +2,8 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ActionSheetIOS, Alert } from 'react-native';
 import type { ReactElement } from 'react';
 
-import type { Services } from '../../src/app/services';
-import { ServicesContext } from '../../src/app/ServicesContext';
+import type { Services } from '../../src/common/services';
+import { ServicesContext } from '../../src/common/ServicesContext';
 import { ExportService } from '../../src/data/exportService';
 import { RecorderImporter } from '../../src/data/recorder';
 import { TrackRepository } from '../../src/data/trackRepository';

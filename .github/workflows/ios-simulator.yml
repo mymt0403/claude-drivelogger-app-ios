@@ -28,6 +28,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: 画面がすべてまとめに入るか
+        run: |
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/bundle"
+          node tool/check_bundle.js "$RUNNER_TEMP/bundle"
 
   simulator:
     needs: check
@@ -74,6 +78,11 @@ jobs:
           pid=$(xcrun simctl launch "$device" "$id" | awk '{print $NF}')
           sleep 20
           xcrun simctl io "$device" screenshot out/launch.png
+          for page in history settings; do
+            xcrun simctl openurl "$device" "drivelogger:///$page"
+            sleep 5
+            xcrun simctl io "$device" screenshot "out/$page.png"
+          done
           xcrun simctl spawn "$device" log show --last 2m --style compact \
             --predicate "processID == $pid" > out/app.log || true
           # シミュレーターのアプリは Mac のプロセスとして動くため、終了していれば見つからない。

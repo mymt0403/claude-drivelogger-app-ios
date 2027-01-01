@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { confirm } from '../../app/dialogs';
-import { useLive, useServices, useSettings } from '../../app/ServicesContext';
-import { exportRecordings } from '../../app/sharing';
-import { useColors } from '../../app/theme';
-import { Button, Center, useNotice } from '../../app/ui';
+import { confirm } from '../../common/dialogs';
+import { useLive, useServices, useSettings } from '../../common/ServicesContext';
+import { exportRecordings } from '../../common/sharing';
+import { useColors } from '../../common/theme';
+import { Button, Center, useNotice } from '../../common/ui';
 import { toHistoryItem } from '../../data/historyItems';
 import { algoVersion } from '../../data/trackRepository';
 import { formatDate, formatDateTime, formatDistance, formatShortDuration } from '../../domain/format';

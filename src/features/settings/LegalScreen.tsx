@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useColors } from '../../app/theme';
-import { Note } from '../../app/ui';
+import { useColors } from '../../common/theme';
+import { Note } from '../../common/ui';
 import { legalDocuments } from './legalText';
 import type { LegalId } from './legalText';
 

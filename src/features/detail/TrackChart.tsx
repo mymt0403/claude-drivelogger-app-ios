@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { useColors } from '../../app/theme';
-import { Center, Note, Segmented } from '../../app/ui';
+import { useColors } from '../../common/theme';
+import { Center, Note, Segmented } from '../../common/ui';
 import type { TrackSummary } from '../../domain/trackAnalyzer';
 import { chartSeries } from '../../domain/trackView';
 import type { ChartKind, ChartPoint } from '../../domain/trackView';

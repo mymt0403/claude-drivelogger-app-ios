@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { useColors } from '../../src/app/theme';
+import { useColors } from '../../src/common/theme';
 
 const icon = (d: string) =>
   function Icon({ color }: { color: ColorValue }) {

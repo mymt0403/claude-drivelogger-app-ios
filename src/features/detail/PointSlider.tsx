@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 
-import { useColors } from '../../app/theme';
+import { useColors } from '../../common/theme';
 import { clamp } from '../../domain/models';
 
 const radius = 14;

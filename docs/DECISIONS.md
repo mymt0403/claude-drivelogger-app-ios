@@ -113,6 +113,12 @@ EAS Build は使わない。シミュレーターでは、画面を消した時�
 - react-native-worklets 0.13.3、react-native-reanimated 4.7.1、react-native-gesture-handler 3.3 系（すべて MIT）を `package.json` に明記した。アプリのコードから直接は使わない。
 - 足りない設定だけを加える案は、Expo が想定しない組み合わせが残るため採らない。
 
+## D-13 共通の部品を src/common に置く（2027-01-01）
+
+- シミュレーターでの初回の起動で「Unmatched Route」になった。Expo Router が、`app/` ではなく `src/app` を画面のフォルダとして使ったため。
+- `src/app` を `src/common` に改めた。**`src/app` という名前のフォルダは作らない。**
+- まとめ（`expo export`）はこの状態でも成功する。`tool/check_bundle.js` で、すべての画面が入っていることを Linux の段階で確かめる。
+
 ## 参照した一次情報
 
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)

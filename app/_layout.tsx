@@ -3,11 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { openServices } from '../src/app/services';
-import type { Services } from '../src/app/services';
-import { ServicesContext } from '../src/app/ServicesContext';
-import { useColors } from '../src/app/theme';
-import { Center } from '../src/app/ui';
+import { openServices } from '../src/common/services';
+import type { Services } from '../src/common/services';
+import { ServicesContext } from '../src/common/ServicesContext';
+import { useColors } from '../src/common/theme';
+import { Center } from '../src/common/ui';
 
 export default function Layout() {
   const colors = useColors();

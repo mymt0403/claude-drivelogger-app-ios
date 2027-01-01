@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { LiveSession, LocationStatus } from '../../../modules/drive-recorder';
-import type { Services } from '../../app/services';
+import type { Services } from '../../common/services';
 import type { SessionState } from '../../data/recorder';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { intervalValue, settingsFromMap, settingsToMap } from '../../domain/recordingSettings';

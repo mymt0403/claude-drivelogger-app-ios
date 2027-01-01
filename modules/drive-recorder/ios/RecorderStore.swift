@@ -148,7 +148,7 @@ final class RecorderStore {
 
   func sessions() throws -> [StoredSession] {
     try query("SELECT * FROM sessions ORDER BY started_utc_ms") { row in
-      var config = RecorderConfig()
+      let config = RecorderConfig()
       config.intervalMode = row.text(8)
       config.intervalValue = row.int(9)
       config.accuracyMode = row.text(10)

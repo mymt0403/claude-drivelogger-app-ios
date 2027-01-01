@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { useColors } from '../../app/theme';
-import { Center, Note } from '../../app/ui';
+import { useColors } from '../../common/theme';
+import { Center, Note } from '../../common/ui';
 import { clamp } from '../../domain/models';
 import type { TrackPoint } from '../../domain/models';
 import type { RouteStretch, TimeMark } from '../../domain/trackView';

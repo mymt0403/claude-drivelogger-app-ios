@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Alert } from 'react-native';
 
 import type { LiveSession } from '../../modules/drive-recorder';
-import type { Services } from '../../src/app/services';
+import type { Services } from '../../src/common/services';
 import { ExportService } from '../../src/data/exportService';
 import { RecorderImporter } from '../../src/data/recorder';
 import { TrackRepository } from '../../src/data/trackRepository';

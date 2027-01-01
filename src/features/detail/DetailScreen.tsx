@@ -3,11 +3,11 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { confirm } from '../../app/dialogs';
-import { useServices, useSettings } from '../../app/ServicesContext';
-import { exportRecordings } from '../../app/sharing';
-import { useColors } from '../../app/theme';
-import { Button, Center, Grid, Metric, Note, useNotice } from '../../app/ui';
+import { confirm } from '../../common/dialogs';
+import { useServices, useSettings } from '../../common/ServicesContext';
+import { exportRecordings } from '../../common/sharing';
+import { useColors } from '../../common/theme';
+import { Button, Center, Grid, Metric, Note, useNotice } from '../../common/ui';
 import type { RecordingRow } from '../../data/appDatabase';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatDateTime, formatDistance, formatDuration, formatSpeed } from '../../domain/format';

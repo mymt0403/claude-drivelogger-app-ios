@@ -1,10 +1,10 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { confirm } from '../../app/dialogs';
-import { locationNotice } from '../../app/notices';
-import type { Services } from '../../app/services';
-import { useColors } from '../../app/theme';
+import { confirm } from '../../common/dialogs';
+import { locationNotice } from '../../common/notices';
+import type { Services } from '../../common/services';
+import { useColors } from '../../common/theme';
 import type { RecordingDetail } from '../../data/trackRepository';
 import { formatDateTime, formatDistance, formatDuration, formatMeters, formatSpeed } from '../../domain/format';
 import { healthOf, healthText, needsAction } from '../../domain/recorderHealth';
