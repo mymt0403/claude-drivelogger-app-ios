@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { confirm } from '../../common/dialogs';
 import { locationNotice } from '../../common/notices';
@@ -43,6 +43,7 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
   const { state, status, session, summary, last } = r.view;
   const health = state === 'recording' && status && session ? healthOf(status, session) : null;
   const landscape = useLandscape();
+  const { bottom } = useSafeAreaInsets();
   const split = landscape && !expanded;
 
   const stretches = useMemo<RouteStretch[]>(
@@ -100,7 +101,7 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
   const bar = { backgroundColor: state === 'recording' ? colors.recording : colors.surface };
   return (
     <SafeAreaView
-      edges={expanded ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
+      edges={['top', 'left', 'right']}
       style={[styles.fill, { backgroundColor: colors.background }]}
     >
       <View style={[styles.fill, split && styles.row]}>
@@ -175,7 +176,8 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
           />
         </View>
       )}
-      <View style={[styles.bar, bar]}>
+      {/* 帯の色をタブの後ろまで伸ばし、ボタンはタブの上に置く。 */}
+      <View style={[styles.bar, bar, { paddingBottom: bottom + 8 }]}>
         {!expanded && (
           <View style={styles.state}>
             <StateIcon state={state} />
@@ -222,7 +224,7 @@ const styles = StyleSheet.create({
   locate: { position: 'absolute', right: 8, bottom: 8 },
   card: { borderRadius: 12, padding: 12, gap: 12 },
   figures: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 6 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 8 },
   state: { width: 64, alignItems: 'center', gap: 2 },
   stateText: { fontSize: 12 },
 });

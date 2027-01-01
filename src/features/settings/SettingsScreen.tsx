@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { choose, confirm } from '../../common/dialogs';
 import { useLive, useServices, useSettings } from '../../common/ServicesContext';
@@ -31,7 +31,7 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
   const { db, exporter, version } = services;
   const colors = useColors();
   const { settings: s, save } = useSettings(db);
-  const [notice, notify] = useNotice();
+  const [notice, notify] = useNotice(useSafeAreaInsets().bottom);
   const load = useCallback(
     async () => ({ count: (await db.history()).length, bytes: await db.sizeBytes() }),
     [db],
@@ -92,7 +92,7 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         {header('記録')}
         {s && (
           <>

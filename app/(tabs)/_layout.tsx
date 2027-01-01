@@ -1,32 +1,32 @@
-import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { useState } from 'react';
 
-import type { IconName } from '../../src/common/icons';
+import { ExpandedContext } from '../../src/common/ExpandedContext';
 import { useColors } from '../../src/common/theme';
-import { Icon } from '../../src/common/ui';
 
-const icon = (name: IconName) =>
-  function TabIcon({ color }: { color: ColorValue }) {
-    return <Icon name={name} color={color as string} />;
-  };
+const { Trigger } = NativeTabs;
 
+/** iOS 標準のタブ。iOS 26 以降では、リキッドグラスで描かれる。 */
 export default function TabsLayout() {
   const colors = useColors();
+  const [expanded, setExpanded] = useState(false);
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: '記録', tabBarIcon: icon('directions_car') }} />
-      <Tabs.Screen name="history" options={{ title: '一覧', tabBarIcon: icon('list') }} />
-      <Tabs.Screen
-        name="settings"
-        options={{ title: '設定', tabBarIcon: icon('settings') }}
-      />
-    </Tabs>
+    <ExpandedContext value={{ expanded, setExpanded }}>
+      {/* 地図を広げている間は、タブも隠す。 */}
+      <NativeTabs hidden={expanded} tintColor={colors.primary} sidebarAdaptable={false}>
+        <Trigger name="index">
+          <Trigger.Icon src={require('../../assets/tabs/directions_car.png')} renderingMode="template" />
+          <Trigger.Label>記録</Trigger.Label>
+        </Trigger>
+        <Trigger name="history">
+          <Trigger.Icon src={require('../../assets/tabs/list.png')} renderingMode="template" />
+          <Trigger.Label>一覧</Trigger.Label>
+        </Trigger>
+        <Trigger name="settings">
+          <Trigger.Icon src={require('../../assets/tabs/settings.png')} renderingMode="template" />
+          <Trigger.Label>設定</Trigger.Label>
+        </Trigger>
+      </NativeTabs>
+    </ExpandedContext>
   );
 }

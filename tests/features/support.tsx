@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ActionSheetIOS, Alert } from 'react-native';
 import type { ReactElement } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Services } from '../../src/common/services';
 import { ServicesContext } from '../../src/common/ServicesContext';
@@ -9,6 +10,12 @@ import { RecorderImporter } from '../../src/data/recorder';
 import { TrackRepository } from '../../src/data/trackRepository';
 import { testPlace } from '../data/support';
 import type { Workspace } from '../data/support';
+
+/** 下の 83 は、タブとホームバーの分。 */
+export const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 83 },
+};
 
 export interface TestApp {
   services: Services;
@@ -37,7 +44,11 @@ export async function openApp(space: Workspace, more: Partial<Services> = {}): P
   return {
     services,
     shared,
-    wrap: (s) => <ServicesContext value={services}>{s}</ServicesContext>,
+    wrap: (s) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ServicesContext value={services}>{s}</ServicesContext>
+      </SafeAreaProvider>
+    ),
   };
 }
 

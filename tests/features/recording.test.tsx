@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { LiveSession } from '../../modules/drive-recorder';
 import type { Services } from '../../src/common/services';
@@ -13,6 +14,7 @@ import { RecordingScreen } from '../../src/features/recording/RecordingScreen';
 import { mapCommands } from '../../__mocks__/react-native-maps';
 import { cruise } from '../helpers';
 import { startedUtcMs, Workspace } from '../data/support';
+import { metrics } from './support';
 
 let space: Workspace;
 let services: Services;
@@ -89,12 +91,22 @@ afterEach(async () => {
 function Screen() {
   const [expanded, setExpanded] = useState(false);
   return (
-    <ServicesContext value={services}>
-      <RecordingScreen expanded={expanded} onExpand={setExpanded} />
-    </ServicesContext>
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ServicesContext value={services}>
+        <RecordingScreen expanded={expanded} onExpand={setExpanded} />
+      </ServicesContext>
+    </SafeAreaProvider>
   );
 }
 const show = () => render(<Screen />);
+
+test('開始・終了のボタンを、重なっているタブより上に置く', async () => {
+  await show();
+  const button = await screen.findByLabelText('記録を開始');
+  const bar = button.parent!.parent!;
+  expect(StyleSheet.flatten(bar.props.style).paddingBottom).toBeGreaterThan(metrics.insets.bottom);
+});
+
 const press = async (label: string) => {
   await fireEvent.press(await screen.findByText(label));
 };

@@ -20,6 +20,8 @@ $icons = [ordered]@{
   delete_forever = 0xe1ba
   directions_car = 0xe1d7
   directions_car_outlined = 0xefc6
+  expand_less = 0xe245
+  expand_more = 0xe246
   fiber_manual_record = 0xe265
   fullscreen = 0xe2cb
   fullscreen_exit = 0xe2cc
@@ -66,3 +68,24 @@ export const icons = {
 "@
 $text = ($head + "`n" + ($lines -join "`n") + "`n} as const;`nexport type IconName = keyof typeof icons;`n") -replace "`r", ''
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot '..\src\common\icons.ts'), $text, (New-Object Text.UTF8Encoding $false))
+
+# 下のタブは iOS 標準の部品で、印を画像で受け取る。色は iOS が付けるため、形だけを黒で描く。
+$tabs = Join-Path $PSScriptRoot '..\assets\tabs'
+[void](New-Item -ItemType Directory -Force $tabs)
+foreach ($name in 'directions_car', 'list', 'settings') {
+  $shape = $face.GetGlyphOutline($face.CharacterToGlyphMap[$icons[$name]], 24, 24)
+  foreach ($times in 1, 2, 3) {
+    $visual = New-Object Windows.Media.DrawingVisual
+    $draw = $visual.RenderOpen()
+    $draw.PushTransform((New-Object Windows.Media.MatrixTransform $times, 0, 0, $times, 0, (24 * $times)))
+    $draw.DrawGeometry([Windows.Media.Brushes]::Black, $null, $shape)
+    $draw.Close()
+    $image = New-Object Windows.Media.Imaging.RenderTargetBitmap (24 * $times), (24 * $times), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $image.Render($visual)
+    $png = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))
+    $suffix = if ($times -eq 1) { '' } else { "@${times}x" }
+    $file = [IO.File]::Create((Join-Path $tabs "$name$suffix.png"))
+    try { $png.Save($file) } finally { $file.Dispose() }
+  }
+}

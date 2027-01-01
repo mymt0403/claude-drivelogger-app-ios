@@ -44,14 +44,31 @@ test('集計値と地名を出し、グラフを切り替える (AT-013, AT-019)
   expect(screen.getByText('架空県北市')).toBeTruthy();
   expect(screen.getByText('50〜50 m')).toBeTruthy();
   await layOut('距離のグラフ');
-  await press('速度');
+  const choose = (index: number) =>
+    fireEvent(screen.getByTestId('chart-kind'), 'choose', { nativeEvent: { index } });
+  expect(screen.getByTestId('chart-kind').props.labels).toEqual(['距離', '速度', '高度']);
+  await choose(1);
+  expect(screen.getByTestId('chart-kind').props.selectedIndex).toBe(1);
   expect(screen.getByLabelText('速度のグラフ')).toBeTruthy();
   await fireEvent(screen.getByLabelText('速度のグラフ'), 'responderGrant', {
     nativeEvent: { locationX: 150 },
   });
   expect(screen.getByText(/36 km\/h/)).toBeTruthy();
-  await press('高度');
+  await choose(2);
   expect(screen.getByLabelText('高度のグラフ')).toBeTruthy();
+});
+
+test('高度の説明は、見出しを押すと開き、もう一度押すと閉じる', async () => {
+  await addRecording(app.services.db, 'a');
+  await app.services.db.write(async (tx) => {
+    await tx.run("UPDATE recordings SET altitude_datum = 'ellipsoid'");
+  });
+  await show();
+  expect(screen.queryByText(/高度は補正していない/)).toBeNull();
+  await press('高度の値について');
+  expect(screen.getByText(/高度は補正していない/)).toBeTruthy();
+  await press('高度の値について');
+  expect(screen.queryByText(/高度は補正していない/)).toBeNull();
 });
 
 test('色分けと15分ごとの表示を切り替え、選択を保存する (AT-014, AT-015)', async () => {

@@ -7,7 +7,7 @@ import { confirm } from '../../common/dialogs';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { exportRecordings } from '../../common/sharing';
 import { useColors } from '../../common/theme';
-import { Button, Center, Grid, IconButton, Metric, Note, useNotice } from '../../common/ui';
+import { Button, Center, Fold, Grid, IconButton, Metric, useNotice } from '../../common/ui';
 import { useLandscape } from '../../common/useLandscape';
 import type { RecordingRow } from '../../data/appDatabase';
 import type { RecordingDetail } from '../../data/trackRepository';
@@ -223,9 +223,9 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
             ))}
           </Grid>
           {altitudes.length > 0 && r.altitude_datum === 'ellipsoid' && (
-            <Note>
+            <Fold title="高度の値について">
               高度は補正していないGPSの値です。海抜より数十m高く表示される場合があります。
-            </Note>
+            </Fold>
           )}
           <View
             onLayout={(e) => {

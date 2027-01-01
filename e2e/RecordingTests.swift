@@ -20,8 +20,10 @@ final class RecordingTests: AppTestCase {
     needText("現在速度（平均）")
     pause(2)
     shot("recording-expanded")
+    XCTAssertFalse(button("一覧").isHittable, "地図を広げてもタブが残っている")
     tap("地図を元の大きさに戻す")
     needText("水平精度")
+    need(button("一覧"), "一覧")
 
     // 地図を指で動かすと追いかけるのをやめ、ボタンで戻る。
     let map = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3))

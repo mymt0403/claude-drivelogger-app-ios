@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { confirm } from '../../common/dialogs';
 import { useLive, useServices, useSettings } from '../../common/ServicesContext';
@@ -22,7 +22,7 @@ export function HistoryScreen({ onOpen }: { onOpen: (id: string) => void }) {
   const { db, tracks, exporter } = services;
   const colors = useColors();
   const { settings } = useSettings(db);
-  const [notice, notify] = useNotice();
+  const [notice, notify] = useNotice(useSafeAreaInsets().bottom);
   const [origin, setOrigin] = useState('');
   const [dates, setDates] = useState<DateRange | null>(null);
   const [picking, setPicking] = useState(false);
@@ -207,6 +207,8 @@ export function HistoryScreen({ onOpen }: { onOpen: (id: string) => void }) {
           <Center>{all.length === 0 ? 'まだ記録がありません' : '条件に合う記録がありません'}</Center>
         ) : (
           <FlatList
+            // 最後の記録が、重なっているタブに隠れないようにする。
+            contentInsetAdjustmentBehavior="automatic"
             data={items}
             keyExtractor={(i) => i.id}
             renderItem={({ item }) => tile(item)}

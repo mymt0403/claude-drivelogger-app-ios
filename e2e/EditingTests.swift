@@ -5,6 +5,9 @@ import XCTest
 final class EditingTests: AppTestCase {
   func test1GraphAndZoom() {
     openDetail()
+    tap("高度の値について")
+    needText("高度は補正していない")
+    shot("altitude-note")
     tap("グラフへ移動")
     needText("距離のグラフ")
     pause(1)
@@ -12,6 +15,8 @@ final class EditingTests: AppTestCase {
     tap("速度")
     needText("速度のグラフ")
     shot("graph-speed")
+    tap("高度")
+    needText("高度のグラフ")
     tap("速度による色分け")
     let route = need(element(startingWith: "走行ルートの図"), "走行ルートの図")
     route.pinch(withScale: 1.5, velocity: 1)

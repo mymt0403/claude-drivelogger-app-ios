@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
+import { SegmentedControl } from '../../../modules/segmented-control';
 import { useColors } from '../../common/theme';
-import { Center, Note, Segmented } from '../../common/ui';
+import { Center, Note } from '../../common/ui';
 import type { TrackSummary } from '../../domain/trackAnalyzer';
 import { chartSeries } from '../../domain/trackView';
 import type { ChartKind, ChartPoint } from '../../domain/trackView';
@@ -15,10 +16,8 @@ const units: Record<ChartKind, { label: string; unit: string }> = {
   speed: { label: '速度', unit: 'km/h' },
   altitude: { label: '高度', unit: 'm' },
 };
-const choices = (Object.keys(units) as ChartKind[]).map((value) => ({
-  value,
-  label: units[value].label,
-}));
+const kinds = Object.keys(units) as ChartKind[];
+const labels = kinds.map((k) => units[k].label);
 const height = 200;
 const left = 44;
 const bottom = 24;
@@ -45,11 +44,13 @@ export function TrackChart({ track }: { track: TrackSummary }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Segmented
-        choices={choices}
-        value={kind}
-        onChange={(k) => {
-          setKind(k);
+      <SegmentedControl
+        testID="chart-kind"
+        style={{ height: 36 }}
+        labels={labels}
+        selectedIndex={kinds.indexOf(kind)}
+        onChoose={(e) => {
+          setKind(kinds[e.nativeEvent.index]);
           setPicked(null);
         }}
       />

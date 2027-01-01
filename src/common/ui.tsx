@@ -159,6 +159,27 @@ export function Note({ children }: { children: ReactNode }) {
   return <Text style={[styles.small, { color: useColors().muted }]}>{children}</Text>;
 }
 
+/** 見出しを押すと開く説明。ふだんは閉じておく。 */
+export function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.fold, { opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Note>{title}</Note>
+        <Icon name={open ? 'expand_less' : 'expand_more'} color={colors.muted} size={20} />
+      </Pressable>
+      {open && <Note>{children}</Note>}
+    </View>
+  );
+}
+
 export function Center({ children }: { children: ReactNode }) {
   return (
     <View style={styles.center}>
@@ -167,8 +188,8 @@ export function Center({ children }: { children: ReactNode }) {
   );
 }
 
-/** 操作の結果を、少しの間だけ出す。 */
-export function useNotice() {
+/** 操作の結果を、少しの間だけ出す。bottom は、下に重なるタブなどの高さ。 */
+export function useNotice(bottom = 0) {
   const colors = useColors();
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   useEffect(() => {
@@ -181,7 +202,7 @@ export function useNotice() {
     AccessibilityInfo.announceForAccessibility(text);
   }, []);
   const element = notice && (
-    <View pointerEvents="none" style={[styles.notice, { backgroundColor: colors.text }]}>
+    <View pointerEvents="none" style={[styles.notice, { bottom: bottom + 12, backgroundColor: colors.text }]}>
       <Text style={{ color: colors.background }}>{notice.text}</Text>
     </View>
   );
@@ -205,8 +226,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
   small: { fontSize: 13 },
+  fold: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   tabular: { fontVariant: ['tabular-nums'] },
   bold: { fontWeight: 'bold' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  notice: { position: 'absolute', left: 12, right: 12, bottom: 12, borderRadius: 8, padding: 12 },
+  notice: { position: 'absolute', left: 12, right: 12, borderRadius: 8, padding: 12 },
 });
