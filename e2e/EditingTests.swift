@@ -13,7 +13,12 @@ final class EditingTests: AppTestCase {
     needText("速度のグラフ")
     shot("graph-speed")
     tap("速度による色分け")
-    need(element(startingWith: "走行ルートの図"), "走行ルートの図").pinch(withScale: 3, velocity: 2)
+    let route = need(element(startingWith: "走行ルートの図"), "走行ルートの図")
+    route.pinch(withScale: 3, velocity: 2)
+    // この記録は図の中央に線がないため、1本の指で右側の線を引き寄せる。
+    route.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(
+      forDuration: 0.05,
+      thenDragTo: route.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)))
     pause(1)
     shot("zoom")
   }
@@ -60,8 +65,10 @@ final class EditingTests: AppTestCase {
   func test4Share() {
     openDetail()
     tap("記録を書き出す（CSV・GPX）")
+    let csv = need(element(startingWith: "CSV（"), "CSV")
+    pause(1)
     shot("export-format")
-    need(element(startingWith: "CSV（"), "CSV").tap()
+    csv.tap()
     let sheet = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])
     ).firstMatch
