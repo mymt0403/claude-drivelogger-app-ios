@@ -125,6 +125,13 @@ EAS Build は使わない。シミュレーターでは、画面を消した時�
 - 画面の画像、アプリのログ、エラーは `ci-results` ブランチに置き、ログインせずに読めるようにする。**公開されるため、画像に写すデータは架空のものだけにする。**
 - このブランチは結果専用とし、毎回最新の1件に置き換える（このブランチだけ強制 push を使う）。
 
+## D-15 操作のテストは XCUITest で行う（2027-01-01、利用者が作成を承認）
+
+- Xcode に含まれ、新しい部品が要らない。他の候補の Maestro と Detox は、導入と保守が増えるため採らなかった。
+- `ios/` は毎回作り直すため、テストは独立したプロジェクト `e2e/E2E.xcodeproj` に置き、Bundle ID でアプリを指定する。アプリ本体には手を加えない。
+- 画面の文言で部品を探す。文言を変えたらテストも直す。
+- 位置は `simctl location` で架空の経路を動かす。画面の消灯、OS による停止、電池の減り方は再現できないため、iPhone での確認の代わりにはならない。
+
 ## 参照した一次情報
 
 - Expo：[対応表](https://docs.expo.dev/versions/latest/)、[expo-location](https://docs.expo.dev/versions/latest/sdk/location/)、[expo-maps](https://docs.expo.dev/versions/latest/sdk/maps/)、[ビルド](https://docs.expo.dev/develop/development-builds/create-a-build/)、[料金](https://expo.dev/pricing)、[提出](https://docs.expo.dev/submit/ios/)

@@ -1,0 +1,95 @@
+import XCTest
+
+/// 架空の記録（tests/fixtures/reference.dlbackup）を入れた状態で、詳細画面を操作する。
+@MainActor
+final class EditingTests: AppTestCase {
+  func test1GraphAndZoom() {
+    openDetail()
+    tap("グラフへ移動")
+    needText("距離のグラフ")
+    pause(1)
+    shot("graph-distance")
+    tap("速度")
+    needText("速度のグラフ")
+    shot("graph-speed")
+    tap("速度による色分け")
+    need(element(startingWith: "走行ルートの図"), "走行ルートの図").pinch(withScale: 3, velocity: 2)
+    pause(1)
+    shot("zoom")
+  }
+
+  func test2ExcludeAndUndo() {
+    openDetail()
+    let distance = metric("走行距離")
+    tap("不要な区間を削除")
+    let end = metric("終点 ")
+    dragEndThumb()
+    pause(1)
+    XCTAssertNotEqual(metric("終点 "), end, "つまみで動かない")
+    let start = metric("始点 ")
+    tap("始点を後へ")
+    XCTAssertNotEqual(metric("始点 "), start, "矢印で動かない")
+    shot("exclude")
+    tap("この区間を削除")
+    tapAlert("削除する")
+    needText("区間を削除しました")
+    XCTAssertNotEqual(metric("走行距離"), distance)
+    shot("excluded")
+    tap("直前の編集を取り消す")
+    tapAlert("はい")
+    needText("区間の削除を取り消しました")
+    XCTAssertEqual(metric("走行距離"), distance)
+  }
+
+  func test3SplitAndJoin() {
+    openDetail()
+    let distance = metric("走行距離")
+    tap("記録を分割")
+    needText("分割 ")
+    shot("split")
+    tap("この地点で分割する")
+    tapAlert("分割する")
+    needText("分割しました")
+    XCTAssertNotEqual(metric("走行距離"), distance)
+    tap("分割を元に戻す")
+    tapAlert("はい")
+    needText("分割を元に戻しました")
+    XCTAssertEqual(metric("走行距離"), distance)
+  }
+
+  func test4Share() {
+    openDetail()
+    tap("記録を書き出す（CSV・GPX）")
+    shot("export-format")
+    need(element(startingWith: "CSV（"), "CSV").tap()
+    let sheet = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])
+    ).firstMatch
+    need(sheet, "共有画面", within: 30)
+    pause(2)
+    shot("share")
+  }
+
+  private func openDetail() {
+    open()
+    need(app.buttons.matching(
+      NSPredicate(format: "label == '一覧' OR label BEGINSWITH '一覧, '")
+    ).firstMatch, "一覧").tap()
+    need(app.buttons.matching(
+      NSPredicate(format: "label CONTAINS '木更津市'")
+    ).firstMatch, "一覧の記録").tap()
+    needText("走行距離")
+  }
+
+  /// つまみは読み上げの対象から外してあるため、説明文の位置から場所を求める。
+  private func dragEndThumb() {
+    let note = need(element(startingWith: "紫色の部分を削除します"), "説明")
+    // 余白16、つまみの半径14、欄の間隔8、欄の高さ44。終点は全体の1割の所から始まる。
+    let length = app.frame.width - 60
+    let y = note.frame.maxY + 8 + 22
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    let from = origin.withOffset(CGVector(dx: 30 + length * 0.1, dy: y))
+    let to = origin.withOffset(CGVector(dx: 30 + length * 0.4, dy: y))
+    from.press(forDuration: 0.1, thenDragTo: to)
+  }
+}

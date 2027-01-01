@@ -40,7 +40,7 @@ jobs:
     needs: check
     runs-on: macos-26
     # 止まった時に、枠を使い切らない。
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -76,6 +76,7 @@ jobs:
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           device=$(xcrun simctl list devices available -j | jq -r \
             '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17")] | last | .udid')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$app"
           # 外から画面を開く時の「Open in …?」の確認を、あらかじめ許可しておく。
@@ -104,6 +105,42 @@ jobs:
             --predicate "processID == $pid" > out/app.log || true
           # シミュレーターのアプリは Mac のプロセスとして動くため、終了していれば見つからない。
           ps -p "$pid" > /dev/null || { echo '起動後に終了した'; exit 1; }
+      - name: 操作のテスト
+        # 架空の位置を動かしながら記録し、その後、架空の記録を編集する。
+        timeout-minutes: 20
+        run: |
+          id=dev.drivelogger.ios
+          data="$(xcrun simctl get_app_container "$DEVICE" "$id" data)/Library/Application Support/drivelogger"
+          e2e() {
+            TEST_RUNNER_OUT="$PWD/out" xcodebuild "$@" -project e2e/E2E.xcodeproj -scheme E2E \
+              -destination "id=$DEVICE" -derivedDataPath build-e2e -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 >> out/e2e.log 2>&1
+          }
+          failed=0
+          xcrun simctl ui "$DEVICE" appearance light
+          e2e build-for-testing || failed=1
+          if [ $failed = 0 ]; then
+            # 記録がない状態から始める。東京湾の上を、秒速15 mで20分ほど進む。
+            xcrun simctl terminate "$DEVICE" "$id" || true
+            rm -rf "$data"
+            xcrun simctl location "$DEVICE" start --speed=15 --interval=1 35.4500,139.7500 35.4500,139.9500
+            e2e test-without-building -only-testing:E2E/RecordingTests || failed=1
+            xcrun simctl location "$DEVICE" clear
+
+            xcrun simctl terminate "$DEVICE" "$id" || true
+            mkdir -p "$data"
+            rm -f "$data"/app.db*
+            cp tests/fixtures/reference.dlbackup "$data/app.db"
+            e2e test-without-building -only-testing:E2E/EditingTests || failed=1
+          fi
+          grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED" out/e2e.log \
+            | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -60 | tee out/e2e.txt || true
+          if [ $failed = 1 ]; then
+            echo "::error title=操作のテスト::$(grep -v ' passed ' out/e2e.txt | head -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+          # 1件も動かずに成功したことにしない。
+          [ "$(grep -c "^Test Case .* passed" out/e2e.txt)" = 6 ] || { echo '::error::操作のテストの数が合わない'; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -131,7 +168,7 @@ jobs:
           RESULT: ${{ needs.simulator.result }}
         run: |
           mkdir site
-          find out -maxdepth 1 \( -name '*.png' -o -name app.log -o -name errors.txt \) -exec cp {} site/ \;
+          find out -maxdepth 1 \( -name '*.png' -o -name app.log -o -name errors.txt -o -name 'e2e.txt' \) -exec cp {} site/ \;
           cd site
           echo "$GITHUB_SHA $RESULT $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > result.txt
           git init -q -b ci-results

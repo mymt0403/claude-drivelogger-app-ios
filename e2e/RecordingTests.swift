@@ -1,0 +1,73 @@
+import XCTest
+
+/// 記録がない状態から、架空の位置を動かしながら記録する。名前の順に実行される。
+@MainActor
+final class RecordingTests: AppTestCase {
+  /// 他のアプリを使っている間も、途切れずに記録が続くこと。
+  func test1RecordsInBackground() {
+    open()
+    tap("記録を開始")
+    tapAlert("同意して続ける")
+    allowLocation()
+    need(button("一時停止"), "一時停止")
+    needText("GPSを受信しています", within: 30)
+    wait("走行距離", toReach: 0.1, within: 60)
+    shot("recording")
+
+    let before = number("走行時間")
+    XCUIDevice.shared.press(.home)
+    pause(40)
+    app.activate()
+    wait("走行時間", toReach: before + 38, within: 15)
+
+    finish()
+    shot("finished")
+    XCTAssertGreaterThan(number("保存した点"), 40)
+    XCTAssertLessThanOrEqual(number("点の間隔の最大"), 5, "裏にいる間に途切れた")
+  }
+
+  /// 一時停止中は時間が進まず、強制終了の後は中断として再開できること。
+  func test2PausesAndRecovers() {
+    open()
+    tap("記録を開始")
+    need(button("一時停止"), "一時停止")
+    wait("走行距離", toReach: 0.05, within: 60)
+
+    tap("一時停止")
+    needText("一時停止中")
+    pause(3)
+    let paused = number("走行時間")
+    pause(5)
+    XCTAssertEqual(number("走行時間"), paused, "一時停止中に時間が進んだ")
+    shot("paused")
+    tap("再開")
+    wait("走行時間", toReach: paused + 5, within: 30)
+
+    app.terminate()
+    // 10秒を超えて止まると、アプリが終了していた区間として残る。
+    pause(12)
+    app.launch()
+    needText("記録が中断しています")
+    shot("interrupted")
+    tap("再開")
+    needText("GPSを受信しています", within: 30)
+
+    finish()
+    XCTAssertGreaterThan(number("保存した点"), 10)
+    XCTAssertGreaterThan(number("点の間隔の最大"), 10, "中断した区間が残っていない")
+  }
+
+  private func allowLocation() {
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let allow = springboard.buttons.matching(
+      NSPredicate(format: "label IN %@", ["Allow While Using App", "アプリの使用中は許可"])
+    ).firstMatch
+    need(allow, "位置情報の許可").tap()
+  }
+
+  private func finish() {
+    tap("終了")
+    tapAlert("終了する")
+    needText("直前の記録")
+  }
+}
