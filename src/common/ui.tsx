@@ -123,12 +123,15 @@ export function Metric({
   value,
   width = '50%',
   large,
+  size = large ? 32 : 17,
   wrap,
 }: {
   label: string;
   value: string;
   width?: '50%' | '33%';
   large?: boolean;
+  /** 値の文字の大きさ。欄に入らない時は縮む。 */
+  size?: number;
   /** 地名のような長い値を、縮めずに折り返す。 */
   wrap?: boolean;
 }) {
@@ -141,7 +144,7 @@ export function Metric({
         numberOfLines={wrap ? undefined : 1}
         style={[
           styles.tabular,
-          { color: colors.text, fontSize: large ? 32 : wrap ? 15 : 17 },
+          { color: colors.text, fontSize: wrap ? 15 : size },
           large && styles.bold,
         ]}
       >

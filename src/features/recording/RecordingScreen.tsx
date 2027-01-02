@@ -5,12 +5,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { confirm, confirmLocationNotice } from '../../common/dialogs';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
-import { Button, Grid, IconButton, Metric, Note } from '../../common/ui';
+import { Button, Grid, IconButton, Metric } from '../../common/ui';
 import { useLandscape } from '../../common/useLandscape';
-import type { RecordingDetail } from '../../data/trackRepository';
 import { formatDistance, formatDuration, formatMeters, formatSpeed } from '../../domain/format';
 import { healthOf, healthText, needsAction } from '../../domain/recorderHealth';
-import type { RecordingSettings } from '../../domain/recordingSettings';
 import { averageSpeedMps, movingAverageSpeedMps } from '../../domain/trackAnalyzer';
 import type { RouteStretch } from '../../domain/trackView';
 import { RouteMap } from '../route/RouteMap';
@@ -24,9 +22,6 @@ const labels = {
   paused: '一時停止中',
   interrupted: '中断',
 };
-const accuracyLabels = { low: '低', standard: '標準', high: '高' };
-const describe = (s: RecordingSettings) =>
-  `記録の設定：${s.mode === 'time' ? `${s.seconds} 秒` : `${s.meters} m`}ごと・精度 ${accuracyLabels[s.accuracy]}`;
 
 interface Props {
   /** 地図を画面いっぱいに広げているか。下のタブを隠すため、外側で持つ。 */
@@ -39,7 +34,7 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
   const colors = useColors();
   const { settings } = useSettings(services.db);
   const r = useRecorder(services);
-  const { state, status, session, summary, last } = r.view;
+  const { state, status, session, summary } = r.view;
   const health = state === 'recording' && status && session ? healthOf(status, session) : null;
   const landscape = useLandscape();
   const { bottom } = useSafeAreaInsets();
@@ -135,32 +130,31 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
           )}
           {warning && <Text style={{ color: colors.error }}>{warning}</Text>}
           {!expanded && (
-            <>
-              <Grid>
-                <Metric large label="走行距離" value={distance} />
-                <Metric large label="走行時間" value={duration} />
-                <Metric width="33%" label="現在速度" value={speed} />
-                <Metric width="33%" label="平均速度" value={average} />
-                <Metric
-                  width="33%"
-                  label="移動平均速度"
-                  value={formatSpeed((summary && movingAverageSpeedMps(summary)) ?? empty)}
-                />
-                <Metric
-                  width="33%"
-                  label="高度（GPS）"
-                  value={formatMeters(session ? (fix?.altitudeM ?? null) : 0)}
-                />
-                <Metric
-                  width="33%"
-                  label="水平精度"
-                  value={formatMeters(session ? (fix?.horizontalAccuracyM ?? null) : 0)}
-                />
-                <Metric width="33%" label="保存した点" value={`${session?.lastSeq ?? 0}`} />
-              </Grid>
-              {state === 'idle' && settings && <Note>{describe(settings)}</Note>}
-              {last && <LastRecording detail={last} />}
-            </>
+            <Grid>
+              <Metric large size={40} label="走行距離" value={distance} />
+              <Metric large size={40} label="走行時間" value={duration} />
+              <Metric width="33%" size={20} label="現在速度" value={speed} />
+              <Metric width="33%" size={20} label="平均速度" value={average} />
+              <Metric
+                width="33%"
+                size={20}
+                label="移動平均速度"
+                value={formatSpeed((summary && movingAverageSpeedMps(summary)) ?? empty)}
+              />
+              <Metric
+                width="33%"
+                size={20}
+                label="高度（GPS）"
+                value={formatMeters(session ? (fix?.altitudeM ?? null) : 0)}
+              />
+              <Metric
+                width="33%"
+                size={20}
+                label="水平精度"
+                value={formatMeters(session ? (fix?.horizontalAccuracyM ?? null) : 0)}
+              />
+              <Metric width="33%" size={20} label="保存した点" value={`${session?.lastSeq ?? 0}`} />
+            </Grid>
           )}
         </ScrollView>
       </View>
@@ -197,20 +191,6 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
 }
 
 const wide = (button: React.ReactElement) => <View style={styles.fill}>{button}</View>;
-
-/** 裏での記録が途切れていないかを、その場で確かめるための値。実機での確認が済んだら外す。 */
-function LastRecording({ detail: { points } }: { detail: RecordingDetail }) {
-  const longest = points.reduce(
-    (max, p, i) => (i === 0 ? max : Math.max(max, p.elapsedMs - points[i - 1].elapsedMs)),
-    0,
-  );
-  return (
-    <View style={styles.row}>
-      <Note>{`直前の記録：${points.length} 件　`}</Note>
-      <Note>{`点の間隔の最大：${(longest / 1000).toFixed(0)} 秒`}</Note>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

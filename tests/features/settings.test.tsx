@@ -31,17 +31,31 @@ const tap = async (text: string) => fireEvent.press(await screen.findByText(text
 test('記録の間隔と精度を保存する', async () => {
   await show();
   answerChoice('5 秒');
-  await tap('記録間隔');
+  await tap('記録間隔（時間）');
   expect(await screen.findByText('5 秒')).toBeTruthy();
-  const mode = () => screen.getByTestId('interval-mode');
-  expect(mode().props.labels).toEqual(['時間間隔', '距離間隔']);
-  expect(mode().props.selectedIndex).toBe(0);
-  await fireEvent(mode(), 'choose', { nativeEvent: { index: 1 } });
+  expect(screen.getAllByText('使わない')).toHaveLength(1);
+  // 選ばずに閉じたら、使う方は変わらない。
+  answerChoice('キャンセル');
+  await tap('記録間隔（距離）');
+  expect(screen.getByText('5 秒')).toBeTruthy();
+  // 確認で取り消した時も、変わらない。
   answerChoice('100 m');
-  expect(await screen.findByText('10 m')).toBeTruthy();
-  expect(mode().props.selectedIndex).toBe(1);
-  await tap('記録間隔');
+  const alert = answerConfirm(false);
+  await tap('記録間隔（距離）');
+  await waitFor(() =>
+    expect(alert).toHaveBeenLastCalledWith(
+      '記録間隔（距離）を 100 mにしますか？',
+      expect.stringContaining('時間の間隔は使いません'),
+      expect.anything(),
+    ),
+  );
+  expect(screen.getByText('5 秒')).toBeTruthy();
+  // 距離に変えると、時間は使わなくなる。
+  answerConfirm();
+  await tap('記録間隔（距離）');
   expect(await screen.findByText('100 m')).toBeTruthy();
+  expect(screen.queryByText('5 秒')).toBeNull();
+  expect(screen.getAllByText('使わない')).toHaveLength(1);
   answerChoice('標準');
   await tap('GPS精度');
   expect(await screen.findByText('標準')).toBeTruthy();

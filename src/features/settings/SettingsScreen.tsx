@@ -8,10 +8,10 @@ import { useLive, useServices, useSettings } from '../../common/ServicesContext'
 import { exportBackup, restoreBackup } from '../../common/sharing';
 import type { IconName } from '../../common/icons';
 import { useColors } from '../../common/theme';
-import { Icon, Note, Segmented, useNotice } from '../../common/ui';
+import { Icon, Note, useNotice } from '../../common/ui';
 import { formatBytes } from '../../domain/format';
 import { meterChoices, secondChoices } from '../../domain/recordingSettings';
-import type { AccuracyMode, IntervalMode } from '../../domain/recordingSettings';
+import type { AccuracyMode } from '../../domain/recordingSettings';
 import { confirmMapNotice } from '../route/RouteMap';
 import { legalDocuments } from './legalText';
 import type { LegalId } from './legalText';
@@ -20,10 +20,6 @@ const accuracies: { value: AccuracyMode; label: string }[] = [
   { value: 'low', label: '低（省電力）' },
   { value: 'standard', label: '標準' },
   { value: 'high', label: '高' },
-];
-const modes: { value: IntervalMode; label: string }[] = [
-  { value: 'time', label: '時間間隔' },
-  { value: 'distance', label: '距離間隔' },
 ];
 
 export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => void }) {
@@ -90,37 +86,48 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
     </Pressable>
   );
 
+  /** 時間と距離は、値を選んだ方だけを使う。使っていない方の current は null。 */
+  const interval = (
+    kind: string,
+    other: string,
+    current: number | null,
+    choices: number[],
+    unit: string,
+    apply: (value: number) => Promise<void>,
+  ) => {
+    const title = `記録間隔（${kind}）`;
+    const change = async (value: number) => {
+      if (value === current) return;
+      const accepted = await confirm(
+        `${title}を ${value} ${unit}にしますか？`,
+        `記録間隔は、時間と距離のどちらか一方だけを使います。変更すると${kind}の間隔で記録し、${other}の間隔は使いません。\n次に始める記録から反映します。`,
+        '変更する',
+      );
+      if (accepted) await apply(value);
+    };
+    return row(title, {
+      value: current == null ? '使わない' : `${current} ${unit}`,
+      onPress: () =>
+        void pick(
+          title,
+          choices.map((value) => ({ value, label: `${value} ${unit}` })),
+          change,
+        ),
+    });
+  };
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         {header('記録')}
         {s && (
           <>
-            <Segmented
-              testID="interval-mode"
-              choices={modes}
-              value={s.mode}
-              onChange={(mode) => void save({ mode })}
-            />
-            {s.mode === 'time'
-              ? row('記録間隔', {
-                  value: `${s.seconds} 秒`,
-                  onPress: () =>
-                    void pick(
-                      '記録間隔',
-                      secondChoices.map((value) => ({ value, label: `${value} 秒` })),
-                      (seconds) => save({ seconds }),
-                    ),
-                })
-              : row('記録間隔', {
-                  value: `${s.meters} m`,
-                  onPress: () =>
-                    void pick(
-                      '記録間隔',
-                      meterChoices.map((value) => ({ value, label: `${value} m` })),
-                      (meters) => save({ meters }),
-                    ),
-                })}
+            {interval('時間', '距離', s.mode === 'time' ? s.seconds : null, secondChoices, '秒', (seconds) =>
+              save({ mode: 'time', seconds }),
+            )}
+            {interval('距離', '時間', s.mode === 'distance' ? s.meters : null, meterChoices, 'm', (meters) =>
+              save({ mode: 'distance', meters }),
+            )}
             {row('GPS精度', {
               value: accuracies.find((a) => a.value === s.accuracy)!.label,
               onPress: () => void pick('GPS精度', accuracies, (accuracy) => save({ accuracy })),

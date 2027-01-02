@@ -4,7 +4,6 @@ import { AppState } from 'react-native';
 import type { LiveSession, LocationStatus } from '../../../modules/drive-recorder';
 import type { Services } from '../../common/services';
 import type { SessionState } from '../../data/recorder';
-import type { RecordingDetail } from '../../data/trackRepository';
 import { intervalValue, settingsFromMap, settingsToMap } from '../../domain/recordingSettings';
 import type { TrackSummary } from '../../domain/trackAnalyzer';
 
@@ -13,8 +12,6 @@ export interface RecordingView {
   status: LocationStatus | null;
   session: LiveSession | null;
   summary: TrackSummary | null;
-  /** 記録していない時に出す、直前の記録。 */
-  last: RecordingDetail | null;
 }
 
 const messages: Record<string, string> = {
@@ -32,7 +29,6 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
     status: null,
     session: null,
     summary: null,
-    last: null,
   });
   /** 操作の失敗は、毎秒の更新で消えないよう、次の操作まで残す。 */
   const [actionError, setActionError] = useState<string | null>(null);
@@ -42,7 +38,6 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
   const summary = useRef<{ key: string; value: TrackSummary; at: number; cost: number } | null>(
     null,
   );
-  const last = useRef<{ key: string; detail: RecordingDetail | null } | null>(null);
 
   const summarize = useCallback(
     async (s: LiveSession) => {
@@ -58,16 +53,6 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
     [tracks],
   );
 
-  const lastRecording = useCallback(async () => {
-    const row = (await db.history()).at(-1);
-    // 編集・分割すると集計の値が変わるため、変わった時だけ読み直す。
-    const key = JSON.stringify(row ?? null);
-    if (key !== last.current?.key) {
-      last.current = { key, detail: row ? await tracks.detail(row.recording.id) : null };
-    }
-    return last.current.detail;
-  }, [db, tracks]);
-
   const refresh = useCallback(() => {
     const run = async () => {
       try {
@@ -79,7 +64,6 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
           status,
           session,
           summary: session && (await summarize(session)),
-          last: session ? null : await lastRecording(),
         });
         setRefreshError(null);
       } catch (e) {
@@ -91,7 +75,7 @@ export function useRecorder({ recorder, db, importer, tracks }: Services) {
       refreshing.current = null;
     });
     return refreshing.current;
-  }, [importer, lastRecording, recorder, summarize]);
+  }, [importer, recorder, summarize]);
 
   // アプリを表示している間だけ更新する。
   useEffect(() => {

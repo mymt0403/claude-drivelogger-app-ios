@@ -202,12 +202,18 @@ final class EditingTests: AppTestCase {
   func test8Settings() {
     open()
     tab("設定").tap()
-    tap("距離間隔")
-    need(interval("10 m"), "記録間隔 10 m")
+    need(interval("時間", "1 秒"), "記録間隔（時間） 1 秒")
+    interval("距離", "使わない").tap()
+    tap("10 m")
+    tapAlert("変更する")
+    need(interval("距離", "10 m"), "記録間隔（距離） 10 m")
+    need(interval("時間", "使わない"), "記録間隔（時間） 使わない")
     pause(1)
     shot("settings-distance")
-    tap("時間間隔")
-    need(interval("1 秒"), "記録間隔 1 秒")
+    interval("時間", "使わない").tap()
+    tap("1 秒")
+    tapAlert("変更する")
+    need(interval("時間", "1 秒"), "記録間隔（時間） 1 秒")
 
     for _ in 0..<4 { app.swipeUp() }
     pause(1)
@@ -218,9 +224,9 @@ final class EditingTests: AppTestCase {
     needText("ボタンなどの印")
   }
 
-  private func interval(_ value: String) -> XCUIElement {
+  private func interval(_ kind: String, _ value: String) -> XCUIElement {
     app.buttons.matching(
-      NSPredicate(format: "label BEGINSWITH '記録間隔' AND label CONTAINS %@", value)
+      NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "記録間隔（\(kind)）", value)
     ).firstMatch
   }
 

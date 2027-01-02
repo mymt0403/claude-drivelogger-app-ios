@@ -37,15 +37,15 @@ final class RecordingTests: AppTestCase {
     shot("recording-follow")
 
     let before = number("走行時間")
+    let lag = unsavedSeconds()
     XCUIDevice.shared.press(.home)
     pause(40)
     app.activate()
     wait("走行時間", toReach: before + 38, within: 15)
+    XCTAssertLessThanOrEqual(unsavedSeconds() - lag, 5, "裏にいる間に途切れた")
 
     finish()
     shot("finished")
-    XCTAssertGreaterThan(number("直前の記録"), 40)
-    XCTAssertLessThanOrEqual(number("点の間隔の最大"), 5, "裏にいる間に途切れた")
   }
 
   /// 一時停止中は時間が進まず、強制終了の後は中断として再開できること。
@@ -64,6 +64,7 @@ final class RecordingTests: AppTestCase {
     shot("paused")
     tap("再開")
     wait("走行時間", toReach: paused + 5, within: 30)
+    let lag = unsavedSeconds()
 
     app.terminate()
     // 10秒を超えて止まると、アプリが終了していた区間として残る。
@@ -74,10 +75,14 @@ final class RecordingTests: AppTestCase {
     shot("interrupted")
     tap("再開")
     needText("GPSを受信しています", within: 30)
+    XCTAssertGreaterThan(unsavedSeconds() - lag, 10, "中断した区間が残っていない")
 
     finish()
-    XCTAssertGreaterThan(number("直前の記録"), 10)
-    XCTAssertGreaterThan(number("点の間隔の最大"), 10, "中断した区間が残っていない")
+  }
+
+  /// 1秒ごとに記録するため、走行時間と点の数の差が、点のない秒数になる。
+  private func unsavedSeconds() -> Double {
+    number("走行時間") - number("保存した点")
   }
 
   private func allowLocation() {
@@ -91,6 +96,6 @@ final class RecordingTests: AppTestCase {
   private func finish() {
     tap("終了")
     tapAlert("終了する")
-    needText("直前の記録")
+    needText("未記録")
   }
 }

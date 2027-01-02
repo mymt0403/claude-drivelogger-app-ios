@@ -124,8 +124,8 @@ test('同意を得て開始し、一時停止・再開・終了の後に結果�
   await press('再開');
   await press('終了');
   expect(await screen.findByText('未記録')).toBeTruthy();
-  expect(await screen.findByText(/直前の記録：100 件/)).toBeTruthy();
-  expect(screen.getByText('点の間隔の最大：1 秒')).toBeTruthy();
+  expect(await services.db.history()).toHaveLength(1);
+  expect(screen.queryByText(/記録の設定|直前の記録/)).toBeNull();
   // 記録していない間は、すべて0に戻る (A-10)。
   expect(screen.getByText('0.00 km')).toBeTruthy();
   expect(screen.getByText('00:00:00')).toBeTruthy();
