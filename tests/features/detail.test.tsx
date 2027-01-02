@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
+import { mapCommands } from '../../__mocks__/react-native-maps';
 import { ticksOf } from '../../src/features/detail/chartScale';
 import { DetailScreen } from '../../src/features/detail/DetailScreen';
 import { mapLines, routeRegion } from '../../src/features/route/mapLayout';
@@ -8,6 +9,9 @@ import { addRecording, Workspace } from '../data/support';
 import { cruise, point } from '../helpers';
 import { answerChoice, answerConfirm, layOut, openApp, press } from './support';
 import type { TestApp } from './support';
+
+let mockLandscape = false;
+jest.mock('../../src/common/useLandscape', () => ({ useLandscape: () => mockLandscape }));
 
 let space: Workspace;
 let app: TestApp;
@@ -19,6 +23,7 @@ beforeEach(async () => {
   app = await openApp(space);
   opened.length = 0;
   closed = 0;
+  mockLandscape = false;
   answerConfirm();
 });
 afterEach(async () => {
@@ -102,6 +107,83 @@ test('同意した後は Apple の地図に、始点・終点と15分ごとの�
   await waitFor(() =>
     expect(screen.getAllByTestId('line')[0].props.strokeColor).not.toBe('#ff6d00'),
   );
+});
+
+const withRecorder = async (status: object) => {
+  const recorder = { requestPermission: jest.fn(async () => status) };
+  await space.dispose();
+  space = new Workspace();
+  app = await openApp(space, { recorder: recorder as never });
+  await addRecording(app.services.db, 'a');
+  return recorder;
+};
+const granted = { permission: 'granted', precise: true, servicesEnabled: true };
+
+test('現在地をルートに重ねて追い、触れたら止め、オフでルート全体に戻す (A-50)', async () => {
+  Object.values(mapCommands).forEach((f) => f.mockReset());
+  const recorder = await withRecorder(granted);
+  const alert = answerConfirm();
+  await show();
+  expect(screen.getByLabelText('現在地の表示')).not.toBeSelected();
+  expect(recorder.requestPermission).not.toHaveBeenCalled();
+  // 地図と位置情報の、両方の同意を得てから始める。
+  await press('現在地の表示');
+  await waitFor(() => expect(screen.getByLabelText('現在地の表示')).toBeSelected());
+  expect(alert.mock.calls.map((c) => c[0])).toEqual(['地図の表示について', '位置情報の利用について']);
+  const map = await screen.findByTestId('map');
+  expect(map.props.showsUserLocation).toBe(true);
+  await fireEvent(map, 'mapReady');
+  const move = (latitude: number) =>
+    fireEvent(map, 'userLocationChange', {
+      nativeEvent: { coordinate: { latitude, longitude: 139, accuracy: 5 } },
+    });
+  await move(34);
+  expect(mapCommands.animateToRegion).toHaveBeenLastCalledWith(
+    expect.objectContaining({ latitude: 34, latitudeDelta: 0.01 }),
+    0,
+  );
+  await fireEvent(screen.getByTestId('map-surface'), 'touchStart', {
+    nativeEvent: { pageX: 0, pageY: 0, touches: [{}] },
+  });
+  await move(34.1);
+  expect(mapCommands.animateCamera).not.toHaveBeenCalled();
+  await press('現在地を追う');
+  expect(mapCommands.animateCamera).toHaveBeenLastCalledWith({
+    center: { latitude: 34.1, longitude: 139 },
+  });
+  mapCommands.animateToRegion.mockClear();
+  await press('現在地の表示');
+  expect(screen.getByTestId('map').props.showsUserLocation).toBe(false);
+  expect(mapCommands.animateToRegion).toHaveBeenCalledTimes(1);
+  expect(mapCommands.animateToRegion.mock.lastCall![0].latitude).not.toBeCloseTo(34.1);
+});
+
+test('位置情報に同意しないか、許可がなければ、現在地を示さない (A-50)', async () => {
+  const recorder = await withRecorder({ ...granted, permission: 'denied' });
+  await app.services.db.putSettings({ map_notice_accepted: 'true' });
+  answerConfirm(false);
+  await show();
+  await press('現在地の表示');
+  expect(recorder.requestPermission).not.toHaveBeenCalled();
+  answerConfirm();
+  await press('現在地の表示');
+  expect(await screen.findByText(/位置情報の使用が許可されていません/)).toBeTruthy();
+  expect(screen.getByTestId('map').props.showsUserLocation).toBe(false);
+});
+
+test('横向きでは、操作の帯を値の上に置き、地図の側を広く使う (A-51)', async () => {
+  await addRecording(app.services.db, 'a');
+  await show();
+  const inValues = () => within(screen.getByTestId('values')).queryByLabelText('記録を分割') != null;
+  expect(inValues()).toBe(false);
+  mockLandscape = true;
+  await press('速度による色分け');
+  await waitFor(() => expect(inValues()).toBe(true));
+  expect(screen.getAllByLabelText('記録を分割')).toHaveLength(1);
+
+  // 編集の画面でも、操作をすべて使える。
+  await press('不要な区間を削除');
+  expect(await screen.findByText('この区間を削除')).toBeTruthy();
 });
 
 test('地図の線は切れ目なく分け、範囲はルート全体を含む', () => {

@@ -1,5 +1,7 @@
 import { ActionSheetIOS, Alert } from 'react-native';
 
+import { locationNotice } from './notices';
+
 /** 取り消せない操作の前に確認する。閉じた場合は false。 */
 export const confirm = (title: string, message: string, action: string, cancel = 'キャンセル') =>
   new Promise<boolean>((resolve) =>
@@ -8,6 +10,9 @@ export const confirm = (title: string, message: string, action: string, cancel =
       { text: action, onPress: () => resolve(true) },
     ]),
   );
+
+export const confirmLocationNotice = () =>
+  confirm('位置情報の利用について', locationNotice, '同意して続ける');
 
 /** 選択肢から1つ選ぶ。閉じた場合は null。 */
 export const choose = <T>(

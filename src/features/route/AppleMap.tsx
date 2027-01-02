@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
@@ -26,7 +26,7 @@ export interface AppleMapProps {
   speedColors: boolean;
   /** 記録画面。現在地を追いかけ、始点・終点の印を出さない。 */
   live: boolean;
-  /** 現在地を示すか。位置情報の同意と許可がある時だけ true にする。 */
+  /** 現在地を示して追いかけるか。位置情報の同意と許可がある時だけ true にする。 */
   showsCurrent: boolean;
   /** 走行を再生する記録。詳細画面だけで渡す。 */
   playback?: TrackSummary;
@@ -72,19 +72,55 @@ export function AppleMap({
   const size = useRef({ width: 0, height: 0 });
   const camera = useRef<PlayerCamera | null>(null);
   const [playing, setPlaying] = useState(false);
-  const fitted = useRef<typeof stretches | null>(stretches);
+
+  const [shown, setShown] = useState(showsCurrent);
+  // 現在地の表示を切り替えたら、追いかける所から始める。
+  if (shown !== showsCurrent) {
+    setShown(showsCurrent);
+    setFollowing(true);
+  }
+  useEffect(
+    () => () => {
+      // 次にオンにした時、前に受信した古い現在地へ動かさない。
+      current.current = null;
+      zoomed.current = false;
+    },
+    [showsCurrent],
+  );
+  /** 初めての時だけ拡大し、その後は利用者が選んだ拡大率を保つ。 */
+  const center = () => {
+    // 準備ができる前に動かすと、後から最初の範囲に戻される。
+    if (!current.current || !ready.current) return;
+    if (zoomed.current) map.current?.animateCamera({ center: current.current });
+    // 動きを付けると、終わる前に次の現在地が届き、拡大が途中で止まる。
+    else map.current?.animateToRegion(regionAround(current.current), 0);
+    zoomed.current = true;
+  };
+  /** 詳細画面の普段の範囲。現在地を追っていればその周り、そうでなければルート全体。 */
+  const home = () => {
+    zoomed.current = false;
+    if (following && current.current) center();
+    else map.current?.animateToRegion(routeRegion(stretches), 0);
+  };
+  const settle = useEffectEvent(() => {
+    map.current?.setCamera({ pitch: 0 });
+    home();
+  });
+  /** 変わったら、普段の範囲に戻す。 */
+  const scene = useMemo(() => ({ stretches, showsCurrent }), [stretches, showsCurrent]);
+  // 最初の範囲は initialRegion で決める。
+  const settled = useRef<object | null>(scene);
   useEffect(() => {
     if (live) return;
     if (playing) {
-      fitted.current = null;
+      settled.current = null;
       return;
     }
-    // 編集した後と、再生を閉じた後は、ルート全体の表示にする。
-    if (fitted.current === stretches) return;
-    fitted.current = stretches;
-    map.current?.setCamera({ pitch: 0 });
-    map.current?.animateToRegion(routeRegion(stretches), 0);
-  }, [live, playing, stretches]);
+    // 編集した後、再生を閉じた後、現在地の表示を切り替えた後に動く。
+    if (settled.current !== scene) settle();
+    settled.current = scene;
+  }, [live, playing, scene]);
+
   const showCamera = (next: PlayerCamera) => {
     camera.current = next;
     const { lat, lon, zoom, tiltDegrees } = next;
@@ -100,7 +136,7 @@ export function AppleMap({
     const before = size.current;
     size.current = { width, height };
     if (live || before.height === 0 || (before.width === width && before.height === height)) return;
-    if (!playing) map.current?.animateToRegion(routeRegion(stretches), 0);
+    if (!playing) home();
     else if (camera.current) showCamera(camera.current);
   };
   /** 押した位置の吹き出しを探し、その時点から再生する。 */
@@ -138,16 +174,8 @@ export function AppleMap({
     // 位置が決まる前の、無効な値は使わない。
     if (!(at.accuracy == null || at.accuracy > 0)) return;
     current.current = { latitude: at.latitude, longitude: at.longitude };
-    if (live && following) center();
-  };
-  /** 初めての時だけ拡大し、その後は利用者が選んだ拡大率を保つ。 */
-  const center = () => {
-    // 準備ができる前に動かすと、後から最初の範囲に戻される。
-    if (!current.current || !ready.current) return;
-    if (zoomed.current) map.current?.animateCamera({ center: current.current });
-    // 動きを付けると、終わる前に次の現在地が届き、拡大が途中で止まる。
-    else map.current?.animateToRegion(regionAround(current.current), 0);
-    zoomed.current = true;
+    // 再生中は、車を中心にした表示を保つ。
+    if (following && !playing) center();
   };
   const follow = () => {
     setFollowing(true);
@@ -182,13 +210,15 @@ export function AppleMap({
       testID="map-area"
       style={styles.fill}
       onLayout={(e) => resize(e.nativeEvent.layout)}
-      onTouchStart={live ? () => setFollowing(false) : undefined}
     >
       <View
         ref={surface}
         testID="map-surface"
         style={styles.fill}
-        onTouchStart={playback && touchStart}
+        onTouchStart={(e) => {
+          setFollowing(false);
+          if (playback) touchStart(e);
+        }}
         onTouchEnd={playback && ((e) => void touchEnd(e))}
         onTouchCancel={() => {
           press.current = null;
@@ -202,7 +232,7 @@ export function AppleMap({
           initialRegion={initial}
           onMapReady={() => {
             ready.current = true;
-            if (live && following) center();
+            if (following) center();
           }}
           showsUserLocation={showsCurrent && foreground}
           onUserLocationChange={(e) => e.nativeEvent.coordinate && locate(e.nativeEvent.coordinate)}
@@ -254,7 +284,7 @@ export function AppleMap({
           onTap={(x, y) => void tapMark(x, y)}
         />
       )}
-      {live && showsCurrent && !following && (
+      {showsCurrent && !following && !playing && (
         <View style={styles.follow}>
           <IconButton raised icon="my_location" label="現在地を追う" onPress={follow} />
         </View>
@@ -292,6 +322,6 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderTopColor: '#263238',
   },
-  // 記録画面の、地図を広げるボタンの下に置く。
+  // 地図を広げるボタンや、再生のボタンの下に置く。
   follow: { position: 'absolute', right: 8, top: 60 },
 });

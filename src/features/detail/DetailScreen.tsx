@@ -3,7 +3,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { confirm } from '../../common/dialogs';
+import { confirm, confirmLocationNotice } from '../../common/dialogs';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { exportRecordings } from '../../common/sharing';
 import { useColors } from '../../common/theme';
@@ -15,7 +15,7 @@ import { formatDateTime, formatDistance, formatDuration, formatSpeed } from '../
 import { placeLabel } from '../../domain/historyQuery';
 import type { ExcludedSection } from '../../domain/models';
 import { averageSpeedMps, movingAverageSpeedMps } from '../../domain/trackAnalyzer';
-import { RouteMap } from '../route/RouteMap';
+import { confirmMapNotice, RouteMap } from '../route/RouteMap';
 import { SpeedLegend } from '../route/RouteSketch';
 import { SectionEdit, SplitPick } from './EditScreens';
 import { TrackChart } from './TrackChart';
@@ -30,7 +30,7 @@ interface Props {
 
 export function DetailScreen({ id, onClose, onOpen }: Props) {
   const services = useServices();
-  const { db, tracks, exporter } = services;
+  const { db, tracks, exporter, recorder } = services;
   const colors = useColors();
   const { settings, save } = useSettings(db);
   const [notice, notify] = useNotice();
@@ -39,6 +39,8 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
   const [detail, setDetail] = useState<RecordingDetail | null | undefined>();
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<'exclude' | 'split' | null>(null);
+  /** ルートに現在地を重ねる。位置情報を使うため、画面を開くたびにオフから始める。 */
+  const [locating, setLocating] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const chartTop = useRef(0);
 
@@ -129,6 +131,28 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
     });
   };
 
+  /** 通ってきた道で帰れるよう、現在地を示す。現在地は Apple の地図の機能で出す。 */
+  const toggleLocation = async () => {
+    if (locating) return setLocating(false);
+    if (!settings) return;
+    if (!settings.mapNoticeAccepted) {
+      if (!(await confirmMapNotice())) return;
+      await save({ mapNoticeAccepted: true });
+    }
+    if (!settings.locationNoticeAccepted) {
+      if (!(await confirmLocationNotice())) return;
+      await save({ locationNoticeAccepted: true });
+    }
+    const status = await recorder.requestPermission();
+    if (status.permission !== 'granted') {
+      notify('位置情報の使用が許可されていません。端末の設定から許可してください');
+      return;
+    }
+    setLocating(true);
+    if (!status.servicesEnabled) notify('端末の位置情報がオフです');
+    else if (!status.precise) notify('「正確な位置情報」がオフのため、おおよその位置を示します');
+  };
+
   const { track, summary: s, recording: r, stretches, marks } = detail;
   const points = track.segments.flat();
   const altitudes = points
@@ -152,45 +176,56 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
 
   const showMarks = settings?.showTimeMarks ?? true;
   const speedColors = settings?.showSpeedColors ?? false;
+  /** 地図に重ならないよう、地図の上に置く操作の帯。横向きでは値の上に置く。 */
+  const toolbar = (
+    <View style={[styles.toolbar, landscape && styles.compact, { backgroundColor: colors.surface }]}>
+      <IconButton
+        icon="schedule"
+        label="15分ごとの表示"
+        selected={marks.length > 0 && showMarks}
+        // 15分に満たない記録には、切り替える対象がない。
+        disabled={marks.length === 0}
+        onPress={() => void save({ showTimeMarks: !showMarks })}
+      />
+      <IconButton
+        icon="palette"
+        label="速度による色分け"
+        selected={speedColors}
+        onPress={() => void save({ showSpeedColors: !speedColors })}
+      />
+      <IconButton
+        icon="my_location"
+        label="現在地の表示"
+        selected={locating}
+        disabled={stretches.length === 0}
+        onPress={() => void toggleLocation()}
+      />
+      <IconButton
+        icon="call_split"
+        label="記録を分割"
+        // 2件とも、線になる長さが要る。
+        disabled={points.length < 3}
+        onPress={() => setEditing('split')}
+      />
+      <IconButton
+        icon="share"
+        label="記録を書き出す（CSV・GPX）"
+        onPress={() => void exportRecordings(services, [id], notify)}
+      />
+      <IconButton icon="delete" label="この記録を削除" onPress={() => void remove()} />
+      <IconButton
+        icon="show_chart"
+        label="グラフへ移動"
+        onPress={() => scroll.current?.scrollTo({ y: chartTop.current })}
+      />
+    </View>
+  );
   return (
     <SafeAreaView
       edges={['bottom', 'left', 'right']}
       style={[styles.page, { backgroundColor: colors.background }]}
     >
-      <View style={[styles.toolbar, { backgroundColor: colors.surface }]}>
-        <IconButton
-          icon="schedule"
-          label="15分ごとの表示"
-          selected={marks.length > 0 && showMarks}
-          // 15分に満たない記録には、切り替える対象がない。
-          disabled={marks.length === 0}
-          onPress={() => void save({ showTimeMarks: !showMarks })}
-        />
-        <IconButton
-          icon="palette"
-          label="速度による色分け"
-          selected={speedColors}
-          onPress={() => void save({ showSpeedColors: !speedColors })}
-        />
-        <IconButton
-          icon="call_split"
-          label="記録を分割"
-          // 2件とも、線になる長さが要る。
-          disabled={points.length < 3}
-          onPress={() => setEditing('split')}
-        />
-        <IconButton
-          icon="share"
-          label="記録を書き出す（CSV・GPX）"
-          onPress={() => void exportRecordings(services, [id], notify)}
-        />
-        <IconButton icon="delete" label="この記録を削除" onPress={() => void remove()} />
-        <IconButton
-          icon="show_chart"
-          label="グラフへ移動"
-          onPress={() => scroll.current?.scrollTo({ y: chartTop.current })}
-        />
-      </View>
+      {!landscape && toolbar}
       <View style={[styles.page, landscape && styles.row]}>
         <View style={landscape ? styles.page : styles.route}>
           <RouteMap
@@ -199,52 +234,56 @@ export function DetailScreen({ id, onClose, onOpen }: Props) {
             speedColors={speedColors}
             // 編集の画面を開いている間は、裏で再生を続けない。
             playback={editing ? undefined : track}
+            showsCurrent={locating}
           />
           {notice}
         </View>
-        <ScrollView ref={scroll} style={landscape ? styles.half : styles.values} contentContainerStyle={styles.content}>
-          {speedColors && <SpeedLegend showUnknown={stretches.some((x) => x.band == null)} />}
-          <Grid>
-            <Metric large label="走行距離" value={formatDistance(track.distanceM)} />
-            <Metric large label="走行時間" value={formatDuration(track.activeMs)} />
-            <Metric width="33%" label="平均速度" value={formatSpeed(averageSpeedMps(track))} />
-            <Metric width="33%" label="移動平均速度" value={formatSpeed(movingAverageSpeedMps(track))} />
-            {altitudes.length > 0 && (
-              <Metric
-                width="33%"
-                label="高度（GPS）"
-                value={`${Math.round(range[0])}〜${Math.round(range[1])} m`}
-              />
+        <View testID="values" style={landscape ? styles.page : styles.values}>
+          {landscape && toolbar}
+          <ScrollView ref={scroll} style={styles.page} contentContainerStyle={styles.content}>
+            {speedColors && <SpeedLegend showUnknown={stretches.some((x) => x.band == null)} />}
+            <Grid>
+              <Metric large label="走行距離" value={formatDistance(track.distanceM)} />
+              <Metric large label="走行時間" value={formatDuration(track.activeMs)} />
+              <Metric width="33%" label="平均速度" value={formatSpeed(averageSpeedMps(track))} />
+              <Metric width="33%" label="移動平均速度" value={formatSpeed(movingAverageSpeedMps(track))} />
+              {altitudes.length > 0 && (
+                <Metric
+                  width="33%"
+                  label="高度（GPS）"
+                  value={`${Math.round(range[0])}〜${Math.round(range[1])} m`}
+                />
+              )}
+            </Grid>
+            <Grid>
+              {places.map(([label, value]) => (
+                <Metric key={label} wrap label={label} value={value} />
+              ))}
+            </Grid>
+            {altitudes.length > 0 && r.altitude_datum === 'ellipsoid' && (
+              <Fold title="高度の値について">
+                高度は補正していないGPSの値です。海抜より数十m高く表示される場合があります。
+              </Fold>
             )}
-          </Grid>
-          <Grid>
-            {places.map(([label, value]) => (
-              <Metric key={label} wrap label={label} value={value} />
-            ))}
-          </Grid>
-          {altitudes.length > 0 && r.altitude_datum === 'ellipsoid' && (
-            <Fold title="高度の値について">
-              高度は補正していないGPSの値です。海抜より数十m高く表示される場合があります。
-            </Fold>
-          )}
-          <View
-            onLayout={(e) => {
-              chartTop.current = e.nativeEvent.layout.y;
-            }}
-          >
-            <TrackChart track={track} />
-          </View>
-          <Button
-            icon="content_cut"
-            label="不要な区間を削除"
-            disabled={!track.segments.some((x) => x.length > 1)}
-            onPress={() => setEditing('exclude')}
-          />
-          {detail.canUndo && <Button icon="undo" label="直前の編集を取り消す" onPress={() => void undo()} />}
-          {detail.split && (
-            <Button icon="merge" label="分割を元に戻す" onPress={() => void join(detail.split!)} />
-          )}
-        </ScrollView>
+            <View
+              onLayout={(e) => {
+                chartTop.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <TrackChart track={track} />
+            </View>
+            <Button
+              icon="content_cut"
+              label="不要な区間を削除"
+              disabled={!track.segments.some((x) => x.length > 1)}
+              onPress={() => setEditing('exclude')}
+            />
+            {detail.canUndo && <Button icon="undo" label="直前の編集を取り消す" onPress={() => void undo()} />}
+            {detail.split && (
+              <Button icon="merge" label="分割を元に戻す" onPress={() => void join(detail.split!)} />
+            )}
+          </ScrollView>
+        </View>
       </View>
       <Modal
         visible={editing != null}
@@ -267,9 +306,8 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   row: { flexDirection: 'row' },
   toolbar: { flexDirection: 'row', justifyContent: 'space-evenly', padding: 6 },
+  compact: { padding: 2 },
   route: { flex: 5 },
-  // ScrollView は flexGrow: 1 を持ち、flex だけでは上書きできない。
-  values: { flexGrow: 6, flexShrink: 1, flexBasis: 0 },
-  half: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  values: { flex: 6 },
   content: { padding: 16, gap: 16 },
 });

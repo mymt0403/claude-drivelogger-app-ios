@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { confirm } from '../../common/dialogs';
-import { locationNotice } from '../../common/notices';
+import { confirm, confirmLocationNotice } from '../../common/dialogs';
 import { useServices, useSettings } from '../../common/ServicesContext';
 import { useColors } from '../../common/theme';
 import { Button, Grid, IconButton, Metric, Note } from '../../common/ui';
@@ -54,7 +53,7 @@ export function RecordingScreen({ expanded, onExpand }: Props) {
 
   const accept = async () => {
     if (await r.noticeAccepted()) return true;
-    if (!(await confirm('位置情報の利用について', locationNotice, '同意して続ける'))) return false;
+    if (!(await confirmLocationNotice())) return false;
     await r.acceptNotice();
     return true;
   };

@@ -131,6 +131,8 @@ jobs:
             mkdir -p "$data"
             rm -f "$data"/app.db*
             cp tests/fixtures/reference.dlbackup "$data/app.db"
+            # 詳細画面の現在地のため、架空の記録の始点の近くに置く。
+            xcrun simctl location "$DEVICE" set 35.4520,139.7600
             e2e test-without-building -only-testing:E2E/EditingTests || failed=1
           fi
           grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED|^拡大率: |^地図への切り替え: " out/e2e.log \

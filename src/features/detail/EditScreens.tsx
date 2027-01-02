@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { choose, confirm } from '../../common/dialogs';
@@ -54,7 +54,14 @@ function Frame({
         <View style={styles.page}>
           <RouteMap stretches={detail.stretches} highlight={highlight} />
         </View>
-        <View style={[styles.panel, landscape && styles.page]}>{children}</View>
+        {landscape ? (
+          // 高さが足りない端末では、操作の側だけを送れるようにする。
+          <ScrollView style={styles.page} contentContainerStyle={styles.panel}>
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={styles.panel}>{children}</View>
+        )}
       </View>
     </SafeAreaView>
   );

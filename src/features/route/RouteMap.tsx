@@ -24,6 +24,7 @@ interface Props {
   speedColors?: boolean;
   /** 記録画面。線がなくても地図を出し、現在地を追いかける。 */
   live?: boolean;
+  /** 現在地を示して追いかける。線だけの図では使わない。 */
   showsCurrent?: boolean;
   /** 走行を再生する記録。Apple の地図を表示している時だけ使える。 */
   playback?: TrackSummary;
