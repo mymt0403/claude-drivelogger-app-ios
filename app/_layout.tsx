@@ -37,7 +37,11 @@ export default function Layout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="recording/[id]" options={{ title: '記録の詳細' }} />
+        {/* 地図やグラフを指で動かすため、横に払って戻る操作は受け付けない。 */}
+        <Stack.Screen
+          name="recording/[id]"
+          options={{ title: '記録の詳細', gestureEnabled: false }}
+        />
       </Stack>
     </ServicesContext>
   );

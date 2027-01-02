@@ -1,4 +1,5 @@
 import { Asset } from 'expo-asset';
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import { getDocumentAsync } from 'expo-document-picker';
 import { File, FileMode, Paths, Directory } from 'expo-file-system';
@@ -94,10 +95,16 @@ function placeLookup() {
 }
 
 export async function openServices(): Promise<Services> {
-  const recorder = loadDriveRecorder();
+  // 開発中に Expo Go で開いた時だけ、架空の走行に置き換える。製品版のまとめには入らない。
+  const preview =
+    __DEV__ && isRunningInExpoGo()
+      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+        (require('../preview/expoGo') as typeof import('../preview/expoGo'))
+      : null;
+  const recorder = preview ? preview.previewRecorder() : loadDriveRecorder();
   const db = await AppDatabase.open(await openDriver(recorder.dataDirectory()));
   const tracks = new TrackRepository(db, placeLookup());
-  return {
+  const services: Services = {
     recorder,
     db,
     tracks,
@@ -107,4 +114,6 @@ export async function openServices(): Promise<Services> {
     share: (paths) => recorder.shareFiles([...paths]),
     pickBackup,
   };
+  await preview?.preparePreview(services);
+  return services;
 }

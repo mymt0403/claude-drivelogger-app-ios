@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { mapCommands } from '../../__mocks__/react-native-maps';
-import { ticksOf } from '../../src/features/detail/chartScale';
+import { ticksOf, verticalScale } from '../../src/features/detail/chartScale';
 import { DetailScreen } from '../../src/features/detail/DetailScreen';
 import { mapLines, routeRegion } from '../../src/features/route/mapLayout';
 import { endMarksOverlap, fitRoute, pathOf } from '../../src/features/route/sketchLayout';
@@ -58,9 +58,17 @@ test('集計値と地名を出し、グラフを切り替える (AT-013, AT-019)
   await fireEvent(screen.getByLabelText('速度のグラフ'), 'responderGrant', {
     nativeEvent: { locationX: 150 },
   });
-  expect(screen.getByText(/36 km\/h/)).toBeTruthy();
+  // 示した点の時刻と値を、指を離すまで出す。
+  expect(screen.getByText(/分 36 km\/h/)).toBeTruthy();
+  await fireEvent(screen.getByLabelText('速度のグラフ'), 'responderRelease');
+  expect(screen.queryByText(/分 36 km/)).toBeNull();
+  expect(screen.getByTestId('peak-line')).toBeTruthy();
+  expect(screen.getByText('※ 一時停止を除いた経過時間')).toBeTruthy();
   await choose(2);
   expect(screen.getByLabelText('高度のグラフ')).toBeTruthy();
+  expect(screen.getByTestId('peak-line')).toBeTruthy();
+  await choose(0);
+  expect(screen.queryByTestId('peak-line')).toBeNull();
 });
 
 test('高度の説明は、見出しを押すと開き、もう一度押すと閉じる', async () => {
@@ -323,4 +331,19 @@ test('図の位置と、目盛り', () => {
   expect(ticksOf(0, 10)).toMatchObject({ ticks: [0, 5, 10], digits: 0 });
   expect(ticksOf(0, 0.1).ticks.map((t) => t.toFixed(2))).toEqual(['0.00', '0.05', '0.10']);
   expect(ticksOf(33, 47).ticks).toEqual([35, 40, 45]);
+});
+
+test('グラフの縦の軸は、最高値の点線と重なる目盛りを書かない', () => {
+  const scale = (kind: 'distance' | 'speed' | 'altitude', ...ys: number[]) =>
+    verticalScale([ys.map((y, x) => ({ x, y }))], kind, 172);
+  // 速度は0から。最高値のすぐ下の60は書かない。
+  const speed = scale('speed', 10, 62);
+  expect(speed).toMatchObject({ low: 0, peak: 62, digits: 0, labels: [0, 20, 40] });
+  // 点線の上に、文字1行分が空く。
+  expect(((speed.high - 62) / speed.high) * 172).toBeCloseTo(16);
+  // 高度は最も低い値を下端に書き、それと重なる目盛りは書かない。
+  expect(scale('altitude', 19, 52)).toMatchObject({ low: 19, peak: 52, labels: [19, 30, 40] });
+  expect(scale('distance', 0, 0.9)).toMatchObject({ peak: null, digits: 2 });
+  // 変化がなくても幅を取り、点線は実際の値に引く。
+  expect(scale('altitude', 50, 50)).toMatchObject({ low: 50, peak: 50, labels: [55, 60] });
 });
