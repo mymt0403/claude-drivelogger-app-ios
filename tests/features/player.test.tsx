@@ -9,6 +9,7 @@ import { DetailScreen } from '../../src/features/detail/DetailScreen';
 import { drawCar } from '../../src/features/route/carModel';
 import { cameraAltitude, tappedBubble } from '../../src/features/route/mapLayout';
 import { arrivals, departures, RoutePlayer } from '../../src/features/route/RoutePlayer';
+import { MapProjection, projectedLine } from '../../src/features/route/mapProjection';
 import type { PlayerCamera, RoutePlayerHandle } from '../../src/features/route/RoutePlayer';
 import { addRecording, Workspace } from '../data/support';
 import { answerChoice, answerConfirm, openApp, press } from './support';
@@ -287,15 +288,42 @@ test('地図のカメラの高さと、押した吹き出しの判定', () => {
   expect(tappedBubble(105, 120, places)).toBe(-1);
 });
 
+test('再生中の線と印の位置を、地図のカメラから求める', () => {
+  const at = (latitude: number, longitude: number) => ({ latitude, longitude });
+  const view = { lat: 0, lon: 0, zoom: 17, tiltDegrees: 0, width: 400, height: 300 };
+  // 縮尺17では、赤道の経度0.001度が約93ポイント。
+  const step = (256 * 2 ** 17) / 360 / 1000;
+  const flat = new MapProjection(view);
+  expect(flat.point(at(0, 0))).toEqual({ x: 200, y: 150 });
+  expect(flat.point(at(0.001, 0.001))!.x).toBeCloseTo(200 + step);
+  expect(flat.point(at(0.001, 0.001))!.y).toBeCloseTo(150 - step);
+  expect(flat.point(at(0, 0.01))).toBeNull();
+  // 傾けると、奥は小さく、手前は大きく見える。
+  const tilted = new MapProjection({ ...view, tiltDegrees: 45 });
+  const far = tilted.point(at(0.001, 0.001))!;
+  const near = tilted.point(at(-0.001, 0.001))!;
+  expect(far.x).toBeLessThan(200 + step);
+  expect(near.x).toBeGreaterThan(200 + step);
+  expect(150 - far.y).toBeLessThan(near.y - 150);
+
+  const draw = (p: MapProjection, ...coordinates: { latitude: number; longitude: number }[]) =>
+    p.path(projectedLine({ key: 'a', color: '#000000', width: 5, coordinates }));
+  expect(draw(flat, at(0, 0), at(0, 0.001))).toBe(`M200.0 150.0L${(200 + step).toFixed(1)} 150.0`);
+  // 画面の外の点をつなぐ線も、横切る部分だけを描く。見えない線は描かない。
+  expect(draw(flat, at(0, -1), at(0, 1))).toBe('M-10.0 150.0L410.0 150.0');
+  expect(draw(flat, at(1, -1), at(1, 1))).toBe('');
+  expect(draw(flat, at(0, -1), at(0, 0), at(1, 0), at(1, 1), at(0, 1), at(0, 0)).match(/M/g)).toHaveLength(2);
+  // カメラの後ろまで続く線でも、値が壊れない。
+  expect(draw(tilted, at(-1, 0), at(1, 0))).toMatch(/^M200\.0 310\.0L200\.0 -10\.0$/);
+});
+
 test('詳細画面の地図で再生し、吹き出しから始め、閉じるとルート全体に戻す (A-36, A-45)', async () => {
   await addRecording(app.services.db, 'a', { seconds: 2000 });
   await app.services.db.putSettings({ playback_notice_accepted: 'true', map_notice_accepted: 'true' });
   await render(app.wrap(<DetailScreen id="a" onClose={() => {}} onOpen={() => {}} />));
   const map = await screen.findByTestId('map');
   expect(map.props.pitchEnabled).toBe(false);
-  const line = () => screen.getAllByTestId('line')[0].props;
-  expect(line().strokeColors).toBeUndefined();
-  expect(line().strokeWidth).toBe(5);
+  expect(screen.queryAllByTestId('line')).not.toHaveLength(0);
   // 端末の向きが変わったら、範囲を合わせ直す。
   const layout = (width: number, height: number) =>
     fireEvent(screen.getByTestId('map-area'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height } } });
@@ -324,10 +352,10 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await screen.findByLabelText('再生を閉じる');
   // 切ったままだと、傾きが無視される。
   expect(screen.getByTestId('map').props.pitchEnabled).toBe(true);
-  // 再生中だけ、粗い線が重ならない描き方にし、太さを地上の長さ（m）で渡す。縮尺17では1ポイントが約1m。
-  expect(line().strokeColors).toEqual([line().strokeColor]);
-  expect(line().strokeWidth).toBeGreaterThan(5);
-  expect(line().strokeWidth).toBeLessThan(7);
+  // 再生中の線は、地図の部品に描かせず、上に重ねる。
+  expect(screen.queryAllByTestId('line')).toHaveLength(0);
+  const drawn = () => screen.getAllByTestId('playback-line').map((l) => l.props.d).join();
+  const before = drawn();
   expect(mapCommands.setCamera).toHaveBeenCalledWith(expect.objectContaining({ pitch: 45, heading: 0 }));
   expect(values()).toContain('走行時間 00:30:00');
 
@@ -337,6 +365,7 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await touch('responderGrant', 100);
   await touch('responderRelease');
   await waitFor(() => expect(values()).toContain('走行時間 00:15:00'));
+  expect(drawn()).not.toBe(before);
 
   await press('再生を一時停止');
   const { altitude } = mapCommands.setCamera.mock.lastCall![0];
@@ -345,8 +374,8 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   expect(mapCommands.animateToRegion).not.toHaveBeenCalled();
   await press('再生を閉じる');
   expect(mapCommands.setCamera).toHaveBeenLastCalledWith({ pitch: 0 });
-  expect(line().strokeColors).toBeUndefined();
-  expect(line().strokeWidth).toBe(5);
+  expect(screen.queryAllByTestId('line')).not.toHaveLength(0);
+  expect(screen.queryAllByTestId('playback-line')).toHaveLength(0);
   expect(mapCommands.animateToRegion).toHaveBeenCalledTimes(1);
 
   // 編集の画面を開いたら、裏で再生を続けない。

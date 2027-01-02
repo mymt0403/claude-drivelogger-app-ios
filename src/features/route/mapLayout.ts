@@ -67,10 +67,10 @@ export const regionAround = (at: LatLng): Region => ({
 });
 
 /** Apple の地図の、縦の視野の半分。 */
-const halfViewRad = (15 * Math.PI) / 180;
+export const halfViewRad = (15 * Math.PI) / 180;
 
 /** 縮尺 zoom の地図で、1ポイントが表す地上の長さ（m）。 */
-export const metersPerPoint = (zoom: number, lat: number) =>
+const metersPerPoint = (zoom: number, lat: number) =>
   (156543.034 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 
 /**
