@@ -224,22 +224,6 @@ final class EditingTests: AppTestCase {
     ).firstMatch
   }
 
-  /// 下のタブ。読み上げの名前に、位置などが続くことがある。
-  private func tab(_ name: String) -> XCUIElement {
-    need(app.buttons.matching(
-      NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ", ")
-    ).firstMatch, name)
-  }
-
-  private func openDetail() {
-    open()
-    tab("一覧").tap()
-    need(app.buttons.matching(
-      NSPredicate(format: "label CONTAINS '木更津市'")
-    ).firstMatch, "一覧の記録").tap()
-    needText("走行距離")
-  }
-
   /// つまみは読み上げの対象から外してあるため、説明文の位置から場所を求める。
   private func dragEndThumb() {
     let note = need(element(startingWith: "紫色の部分を削除します"), "説明")
@@ -250,5 +234,23 @@ final class EditingTests: AppTestCase {
     let from = origin.withOffset(CGVector(dx: 30 + length * 0.1, dy: y))
     let to = origin.withOffset(CGVector(dx: 30 + length * 0.4, dy: y))
     from.press(forDuration: 0.1, thenDragTo: to)
+  }
+}
+
+/// 再生中の線を確かめるための動き。録画はワークフローが行い、線の太さや乱れは動画で見る。
+/// 地図がオンで、再生の同意を済ませた状態（EditingTests の後）を前提とする。
+@MainActor
+final class PlaybackLineTests: AppTestCase {
+  func test1Line() {
+    openDetail()
+    pause(3)
+    tap("走行を再生")
+    need(button("再生を一時停止"), "再生を一時停止")
+    for speed in ["10倍", "30倍"] {
+      tap("再生の速さ")
+      need(element(startingWith: speed), speed).tap()
+      pause(12)
+    }
+    XCTAssertGreaterThan(number("再生中の値 走行距離"), 1, "再生が進まない")
   }
 }

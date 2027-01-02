@@ -74,6 +74,22 @@ class AppTestCase: XCTestCase {
     need(app.alerts.buttons[label].firstMatch, label).tap()
   }
 
+  /// 下のタブ。読み上げの名前に、位置などが続くことがある。
+  func tab(_ name: String) -> XCUIElement {
+    need(app.buttons.matching(
+      NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ", ")
+    ).firstMatch, name)
+  }
+
+  func openDetail() {
+    open()
+    tab("一覧").tap()
+    need(app.buttons.matching(
+      NSPredicate(format: "label CONTAINS '木更津市'")
+    ).firstMatch, "一覧の記録").tap()
+    needText("走行距離")
+  }
+
   /// 画面を画像に残す。シミュレーターでは、Mac のフォルダへ直接書ける。
   func shot(_ name: String) {
     guard let folder = ProcessInfo.processInfo.environment["OUT"] else { return }

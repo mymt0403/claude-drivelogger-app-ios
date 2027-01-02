@@ -69,13 +69,16 @@ export const regionAround = (at: LatLng): Region => ({
 /** Apple の地図の、縦の視野の半分。 */
 const halfViewRad = (15 * Math.PI) / 180;
 
+/** 縮尺 zoom の地図で、1ポイントが表す地上の長さ（m）。 */
+export const metersPerPoint = (zoom: number, lat: number) =>
+  (156543.034 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+
 /**
  * 高さ height の地図で、縮尺 zoom（1増えると2倍に拡大）に見えるカメラの高さ（m）。
  * 縮尺は Android 版の地図と同じ数え方で、0 の時に地球の1周が256ポイントになる。
  */
 export function cameraAltitude(zoom: number, lat: number, tiltDegrees: number, height: number): number {
-  const metersPerPoint = (156543.034 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
-  const distance = (metersPerPoint * height) / 2 / Math.tan(halfViewRad);
+  const distance = (metersPerPoint(zoom, lat) * height) / 2 / Math.tan(halfViewRad);
   return distance * Math.cos((tiltDegrees * Math.PI) / 180);
 }
 

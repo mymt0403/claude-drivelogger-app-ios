@@ -134,6 +134,13 @@ jobs:
             # 詳細画面の現在地のため、架空の記録の始点の近くに置く。
             xcrun simctl location "$DEVICE" set 35.4520,139.7600
             e2e test-without-building -only-testing:E2E/EditingTests || failed=1
+
+            # 再生中の線の太さや乱れは、動きを見ないと分からないため、録画して残す。
+            xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force out/playback.mp4 > /dev/null 2>&1 &
+            video=$!
+            e2e test-without-building -only-testing:E2E/PlaybackLineTests || failed=1
+            kill -INT $video
+            wait $video || true
           fi
           grep -E "error: |^Test Case .*(passed|failed)|BUILD FAILED|^拡大率: |^地図への切り替え: " out/e2e.log \
             | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -60 | tee out/e2e.txt || true
@@ -142,7 +149,7 @@ jobs:
             exit 1
           fi
           # 1件も動かずに成功したことにしない。
-          [ "$(grep -c "^Test Case .* passed" out/e2e.txt)" = 10 ] || { echo '::error::操作のテストの数が合わない'; exit 1; }
+          [ "$(grep -c "^Test Case .* passed" out/e2e.txt)" = 11 ] || { echo '::error::操作のテストの数が合わない'; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -170,7 +177,7 @@ jobs:
           RESULT: ${{ needs.simulator.result }}
         run: |
           mkdir site
-          find out -maxdepth 1 \( -name '*.png' -o -name app.log -o -name errors.txt -o -name 'e2e.txt' \) -exec cp {} site/ \;
+          find out -maxdepth 1 \( -name '*.png' -o -name '*.mp4' -o -name app.log -o -name errors.txt -o -name 'e2e.txt' \) -exec cp {} site/ \;
           cd site
           echo "$GITHUB_SHA $RESULT $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > result.txt
           git init -q -b ci-results

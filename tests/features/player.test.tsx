@@ -293,6 +293,9 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await render(app.wrap(<DetailScreen id="a" onClose={() => {}} onOpen={() => {}} />));
   const map = await screen.findByTestId('map');
   expect(map.props.pitchEnabled).toBe(false);
+  const line = () => screen.getAllByTestId('line')[0].props;
+  expect(line().strokeColors).toBeUndefined();
+  expect(line().strokeWidth).toBe(5);
   // 端末の向きが変わったら、範囲を合わせ直す。
   const layout = (width: number, height: number) =>
     fireEvent(screen.getByTestId('map-area'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height } } });
@@ -321,6 +324,10 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   await screen.findByLabelText('再生を閉じる');
   // 切ったままだと、傾きが無視される。
   expect(screen.getByTestId('map').props.pitchEnabled).toBe(true);
+  // 再生中だけ、粗い線が重ならない描き方にし、太さを地上の長さ（m）で渡す。縮尺17では1ポイントが約1m。
+  expect(line().strokeColors).toEqual([line().strokeColor]);
+  expect(line().strokeWidth).toBeGreaterThan(5);
+  expect(line().strokeWidth).toBeLessThan(7);
   expect(mapCommands.setCamera).toHaveBeenCalledWith(expect.objectContaining({ pitch: 45, heading: 0 }));
   expect(values()).toContain('走行時間 00:30:00');
 
@@ -338,6 +345,8 @@ test('詳細画面の地図で再生し、吹き出しから始め、閉じる�
   expect(mapCommands.animateToRegion).not.toHaveBeenCalled();
   await press('再生を閉じる');
   expect(mapCommands.setCamera).toHaveBeenLastCalledWith({ pitch: 0 });
+  expect(line().strokeColors).toBeUndefined();
+  expect(line().strokeWidth).toBe(5);
   expect(mapCommands.animateToRegion).toHaveBeenCalledTimes(1);
 
   // 編集の画面を開いたら、裏で再生を続けない。

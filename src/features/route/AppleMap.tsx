@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
@@ -10,12 +11,22 @@ import { IconButton } from '../../common/ui';
 import type { TrackPoint } from '../../domain/models';
 import type { TrackSummary } from '../../domain/trackAnalyzer';
 import type { RouteStretch, TimeMark } from '../../domain/trackView';
-import { cameraAltitude, japan, mapLines, regionAround, routeRegion, tappedBubble } from './mapLayout';
+import {
+  cameraAltitude,
+  japan,
+  mapLines,
+  metersPerPoint,
+  regionAround,
+  routeRegion,
+  tappedBubble,
+} from './mapLayout';
 import { RoutePlayer } from './RoutePlayer';
 import type { PlayerCamera, RoutePlayerHandle } from './RoutePlayer';
 import { finishColor, startColor } from './routeColors';
 import { endMarksOverlap } from './sketchLayout';
 
+/** 再生中の線の太さ（ポイント）。傾けた地図では細く見えるため、普段より少し太くする。 */
+const playbackWidth = 6;
 const markSize = 26;
 const bubbleHeight = 31;
 
@@ -72,6 +83,8 @@ export function AppleMap({
   const size = useRef({ width: 0, height: 0 });
   const camera = useRef<PlayerCamera | null>(null);
   const [playing, setPlaying] = useState(false);
+  /** 再生中の線の太さを決める縮尺。線を描き直す回数を抑えるため、0.5 ごとに変える。 */
+  const [lineZoom, setLineZoom] = useState<number | null>(null);
 
   const [shown, setShown] = useState(showsCurrent);
   // 現在地の表示を切り替えたら、追いかける所から始める。
@@ -124,6 +137,7 @@ export function AppleMap({
   const showCamera = (next: PlayerCamera) => {
     camera.current = next;
     const { lat, lon, zoom, tiltDegrees } = next;
+    setLineZoom(Math.round(zoom * 2) / 2);
     map.current?.setCamera({
       center: { latitude: lat, longitude: lon },
       pitch: tiltDegrees,
@@ -186,6 +200,31 @@ export function AppleMap({
     () => mapLines(stretches, highlight, speedColors),
     [stretches, highlight, speedColors],
   );
+  /**
+   * 再生中の線の太さ（m）。普段の描き方では、地図が動いている間に、曲がりを省いた粗い線が本来の線と一瞬
+   * 重なって見える。色を配列で渡すと部品の自前の描き方に変わり、太さは m で渡す（tool/patch_maps.js）。
+   * 部品を直せない Expo Go では使わない。
+   */
+  const exactWidth =
+    playing && lineZoom != null && stretches.length > 0 && !isRunningInExpoGo()
+      ? playbackWidth * metersPerPoint(lineZoom, stretches[0].points[0].lat)
+      : null;
+  const drawn = useMemo(
+    () =>
+      lines.map((l) => (
+        <Polyline
+          // 描き方は後から変えられないため、作り直す。
+          key={exactWidth == null ? l.key : `${l.key}-exact`}
+          coordinates={l.coordinates}
+          strokeColor={l.color}
+          strokeColors={exactWidth == null ? undefined : [l.color]}
+          strokeWidth={exactWidth ?? l.width}
+          lineCap="round"
+          lineJoin="round"
+        />
+      )),
+    [lines, exactWidth],
+  );
   const overlap = useMemo(
     () => !live && stretches.length > 0 && endMarksOverlap(stretches),
     [live, stretches],
@@ -241,16 +280,7 @@ export function AppleMap({
           pitchEnabled={playing}
           showsCompass={false}
         >
-          {lines.map((l) => (
-            <Polyline
-              key={l.key}
-              coordinates={l.coordinates}
-              strokeColor={l.color}
-              strokeWidth={l.width}
-              lineCap="round"
-              lineJoin="round"
-            />
-          ))}
+          {drawn}
           {!live &&
             marks.map((m) => (
               <Marker
