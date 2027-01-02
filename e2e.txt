@@ -1,0 +1,13 @@
+Test Case '-[E2E.RecordingTests test1RecordsInBackground]' passed (120.256 seconds).
+Test Case '-[E2E.RecordingTests test2PausesAndRecovers]' passed (87.842 seconds).
+拡大率: 3.3倍
+Test Case '-[E2E.EditingTests test1GraphAndZoom]' passed (40.003 seconds).
+Test Case '-[E2E.EditingTests test2ExcludeAndUndo]' passed (42.466 seconds).
+Test Case '-[E2E.EditingTests test3SplitAndJoin]' passed (51.162 seconds).
+Test Case '-[E2E.EditingTests test4Share]' passed (27.271 seconds).
+地図への切り替え: 2.0秒
+Test Case '-[E2E.EditingTests test5AppleMap]' passed (60.507 seconds).
+Test Case '-[E2E.EditingTests test6Playback]' passed (95.660 seconds).
+Test Case '-[E2E.EditingTests test7DarkAndLandscape]' passed (61.436 seconds).
+Test Case '-[E2E.EditingTests test8Settings]' passed (40.306 seconds).
+Test Case '-[E2E.PlaybackLineTests test1Line]' passed (64.624 seconds).
