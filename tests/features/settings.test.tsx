@@ -33,9 +33,13 @@ test('記録の間隔と精度を保存する', async () => {
   answerChoice('5 秒');
   await tap('記録間隔');
   expect(await screen.findByText('5 秒')).toBeTruthy();
-  await tap('距離間隔');
+  const mode = () => screen.getByTestId('interval-mode');
+  expect(mode().props.labels).toEqual(['時間間隔', '距離間隔']);
+  expect(mode().props.selectedIndex).toBe(0);
+  await fireEvent(mode(), 'choose', { nativeEvent: { index: 1 } });
   answerChoice('100 m');
   expect(await screen.findByText('10 m')).toBeTruthy();
+  expect(mode().props.selectedIndex).toBe(1);
   await tap('記録間隔');
   expect(await screen.findByText('100 m')).toBeTruthy();
   answerChoice('標準');

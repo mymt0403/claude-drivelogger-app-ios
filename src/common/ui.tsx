@@ -3,6 +3,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-nati
 import type { ReactNode } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
+import { SegmentedControl } from '../../modules/segmented-control';
 import { icons } from './icons';
 import type { IconName } from './icons';
 import { useColors } from './theme';
@@ -66,25 +67,22 @@ interface ButtonProps {
   disabled?: boolean;
   /** 短い文字だけでは分からない時の、読み上げ用の名前。 */
   hint?: string;
-  /** 切り替えボタンの、オン・オフ。 */
-  selected?: boolean;
 }
 
-export function Button({ label, icon, onPress, primary, disabled, hint, selected }: ButtonProps) {
+export function Button({ label, icon, onPress, primary, disabled, hint }: ButtonProps) {
   const colors = useColors();
-  const filled = primary || selected;
-  const color = filled ? colors.onPrimary : colors.primary;
+  const color = primary ? colors.onPrimary : colors.primary;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={hint ?? label}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: filled ? colors.primary : 'transparent',
+          backgroundColor: primary ? colors.primary : 'transparent',
           borderColor: colors.primary,
           opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
         },
@@ -96,24 +94,26 @@ export function Button({ label, icon, onPress, primary, disabled, hint, selected
   );
 }
 
-/** 横に並べて1つを選ぶ。 */
+/** 横に並べて1つを選ぶ、iOS 標準の切り替え。 */
 export function Segmented<T extends string>({
   choices,
   value,
   onChange,
+  testID,
 }: {
   choices: readonly { label: string; value: T }[];
   value: T;
   onChange: (v: T) => void;
+  testID: string;
 }) {
   return (
-    <View style={styles.row}>
-      {choices.map((c) => (
-        <View key={c.value} style={styles.fill}>
-          <Button label={c.label} selected={c.value === value} onPress={() => onChange(c.value)} />
-        </View>
-      ))}
-    </View>
+    <SegmentedControl
+      testID={testID}
+      style={styles.segmented}
+      labels={choices.map((c) => c.label)}
+      selectedIndex={choices.findIndex((c) => c.value === value)}
+      onChoose={(e) => onChange(choices[e.nativeEvent.index].value)}
+    />
   );
 }
 
@@ -210,6 +210,7 @@ export function useNotice(bottom = 0) {
 }
 
 const styles = StyleSheet.create({
+  segmented: { height: 36 },
   button: {
     minHeight: 44,
     borderRadius: 22,
@@ -222,8 +223,6 @@ const styles = StyleSheet.create({
   },
   buttonText: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', gap: 8 },
-  fill: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
   small: { fontSize: 13 },
   fold: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },

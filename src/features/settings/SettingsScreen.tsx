@@ -96,7 +96,12 @@ export function SettingsScreen({ onOpenLegal }: { onOpenLegal: (id: LegalId) => 
         {header('記録')}
         {s && (
           <>
-            <Segmented choices={modes} value={s.mode} onChange={(mode) => void save({ mode })} />
+            <Segmented
+              testID="interval-mode"
+              choices={modes}
+              value={s.mode}
+              onChange={(mode) => void save({ mode })}
+            />
             {s.mode === 'time'
               ? row('記録間隔', {
                   value: `${s.seconds} 秒`,

@@ -63,9 +63,7 @@ final class EditingTests: AppTestCase {
 
   func test3SplitAndJoin() {
     open()
-    need(app.buttons.matching(
-      NSPredicate(format: "label == '一覧' OR label BEGINSWITH '一覧, '")
-    ).firstMatch, "一覧").tap()
+    tab("一覧").tap()
     tap("選択")
     tap("すべて選択")
     needText("選択をやめる")
@@ -187,11 +185,42 @@ final class EditingTests: AppTestCase {
     shot("exclude-landscape")
   }
 
+  /// 設定の切り替えが効き、一番下の項目が下のタブに隠れないこと。
+  func test8Settings() {
+    open()
+    tab("設定").tap()
+    tap("距離間隔")
+    need(interval("10 m"), "記録間隔 10 m")
+    pause(1)
+    shot("settings-distance")
+    tap("時間間隔")
+    need(interval("1 秒"), "記録間隔 1 秒")
+
+    for _ in 0..<4 { app.swipeUp() }
+    pause(1)
+    shot("settings-bottom")
+    let last = need(button("出典"), "出典")
+    XCTAssertLessThanOrEqual(last.frame.maxY, tab("設定").frame.minY, "最後の項目がタブに隠れている")
+    last.tap()
+    needText("ボタンなどの印")
+  }
+
+  private func interval(_ value: String) -> XCUIElement {
+    app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH '記録間隔' AND label CONTAINS %@", value)
+    ).firstMatch
+  }
+
+  /// 下のタブ。読み上げの名前に、位置などが続くことがある。
+  private func tab(_ name: String) -> XCUIElement {
+    need(app.buttons.matching(
+      NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ", ")
+    ).firstMatch, name)
+  }
+
   private func openDetail() {
     open()
-    need(app.buttons.matching(
-      NSPredicate(format: "label == '一覧' OR label BEGINSWITH '一覧, '")
-    ).firstMatch, "一覧").tap()
+    tab("一覧").tap()
     need(app.buttons.matching(
       NSPredicate(format: "label CONTAINS '木更津市'")
     ).firstMatch, "一覧の記録").tap()
